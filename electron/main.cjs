@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, screen } = require("electron");
 const { readFileSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
 const { closeInbound, handleInbound, startInbound } = require("./inbound.cjs");
@@ -45,6 +45,46 @@ ipcMain.on("close-upload-result", (_event, body) => {
 
 function columnsFile() {
   return path.join(app.getPath("userData"), "columns.json");
+}
+
+function windowFile() {
+  return path.join(app.getPath("userData"), "window.json");
+}
+
+function readWindowState() {
+  try {
+    const raw = JSON.parse(readFileSync(windowFile(), "utf8"));
+    const width = Number(raw?.width);
+    const height = Number(raw?.height);
+    if (!Number.isFinite(width) || !Number.isFinite(height)) return null;
+    const state = {
+      width: Math.min(16000, Math.max(960, Math.round(width))),
+      height: Math.min(16000, Math.max(640, Math.round(height))),
+      maximized: raw.maximized === true,
+      fullscreen: raw.fullscreen === true,
+    };
+    const x = Number(raw.x);
+    const y = Number(raw.y);
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      state.x = Math.round(x);
+      state.y = Math.round(y);
+    }
+    return state;
+  } catch {
+    return null;
+  }
+}
+
+function windowOnScreen(state) {
+  if (!Number.isFinite(state.x) || !Number.isFinite(state.y)) return false;
+  return screen.getAllDisplays().some((display) => {
+    const area = display.workArea;
+    return state.x < area.x + area.width && state.x + state.width > area.x && state.y < area.y + area.height && state.y + state.height > area.y;
+  });
+}
+
+function writeWindowState(state) {
+  writeFileSync(windowFile(), JSON.stringify(state));
 }
 
 function readColumns() {
@@ -128,9 +168,12 @@ function createWindow() {
   let splashUpdateDone = false;
   let revealed = false;
 
+  const savedWindow = readWindowState();
+  const placed = savedWindow !== null && windowOnScreen(savedWindow);
   const win = new BrowserWindow({
-    width: 1280,
-    height: 840,
+    width: savedWindow?.width ?? 1280,
+    height: savedWindow?.height ?? 840,
+    ...(placed ? { x: savedWindow.x, y: savedWindow.y } : {}),
     minWidth: 960,
     minHeight: 640,
     title: "Signal DX Logger",
@@ -145,6 +188,39 @@ function createWindow() {
       sandbox: true,
     },
   });
+  let normalBounds = win.getBounds();
+  let windowSaveTimer = null;
+
+  function rememberWindow() {
+    if (win.isDestroyed()) return;
+    const fullscreen = win.isFullScreen();
+    const maximized = win.isMaximized();
+    if (!fullscreen && !maximized) normalBounds = win.getBounds();
+    try {
+      writeWindowState({
+        x: Math.round(normalBounds.x),
+        y: Math.round(normalBounds.y),
+        width: Math.round(normalBounds.width),
+        height: Math.round(normalBounds.height),
+        maximized,
+        fullscreen,
+      });
+    } catch {
+      /* the next launch uses the default size */
+    }
+  }
+
+  function scheduleWindowSave() {
+    clearTimeout(windowSaveTimer);
+    windowSaveTimer = setTimeout(rememberWindow, 400);
+  }
+
+  win.on("resize", scheduleWindowSave);
+  win.on("move", scheduleWindowSave);
+  win.on("maximize", rememberWindow);
+  win.on("unmaximize", rememberWindow);
+  win.on("enter-full-screen", rememberWindow);
+  win.on("leave-full-screen", rememberWindow);
 
   function reveal() {
     if (!mainReady || !splashShownAt || !splashUpdateDone || revealed || win.isDestroyed()) return;
@@ -153,6 +229,8 @@ function createWindow() {
       if (revealed || win.isDestroyed()) return;
       revealed = true;
       if (!splash.isDestroyed()) splash.destroy();
+      if (savedWindow?.fullscreen) win.setFullScreen(true);
+      else if (savedWindow?.maximized) win.maximize();
       win.show();
       win.focus();
     }, wait);
@@ -203,6 +281,8 @@ function createWindow() {
   let closeBusy = false;
   win.on("close", (event) => {
     if (allowClose) {
+      clearTimeout(windowSaveTimer);
+      rememberWindow();
       try {
         flushAutoBackups();
       } catch {

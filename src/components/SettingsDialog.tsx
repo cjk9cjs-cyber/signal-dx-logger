@@ -56,7 +56,7 @@ export function SettingsDialog({
   onChange: (settings: Settings) => void;
   onClose: () => void;
   onClear: () => void;
-  onAction: (action: ServiceAction) => Promise<string>;
+  onAction: (action: ServiceAction) => Promise<{ message: string; reply: string }>;
   initialTab?: Tab;
   inbound: InboundView;
   onInbound: (next: {
@@ -72,6 +72,8 @@ export function SettingsDialog({
   const [phrase, setPhrase] = useState("");
   const [busy, setBusy] = useState("");
   const [result, setResult] = useState("");
+  const [lotwLog, setLotwLog] = useState("");
+  const lotwLogRef = useRef<HTMLPreElement>(null);
   const gridOk = !settings.myGrid || gridToLatLon(settings.myGrid) !== null;
   const stateValue = normalizeState(settings.myState);
   const knownStates = new Set([...US_STATES, ...CA_PROVINCES].map((item) => item.code));
@@ -87,11 +89,22 @@ export function SettingsDialog({
     onChange({ ...settings, ...partial });
   }
 
+  useEffect(() => {
+    const pane = lotwLogRef.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }, [lotwLog]);
+
   async function run(action: ServiceAction) {
     setBusy(`${action.service}-${action.action}`);
     setResult("");
     try {
-      setResult(await onAction(action));
+      const report = await onAction(action);
+      setResult(report.message);
+      if (action.service === "lotw") {
+        const stamp = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        const detail = report.reply && !report.message.includes(report.reply) ? `${report.message}\n${report.reply}` : report.message;
+        setLotwLog((current) => `${current}${current ? "\n\n" : ""}${stamp}\n${detail}`);
+      }
     } catch {
       setResult("That request failed.");
     } finally {
@@ -207,6 +220,7 @@ export function SettingsDialog({
         ) : null}
 
         {tab === "lotw" ? (
+          <>
           <ServicePanel
             copy="Uploads use Trusted QSL on this computer. Downloads use your LoTW website login."
             unsent={unsent.lotw}
@@ -255,6 +269,11 @@ export function SettingsDialog({
               <LotwActions busy={busy.startsWith("lotw")} onRun={(action, full) => void run({ service: "lotw", action, full })} />
             }
           />
+          <div className="lotw-replies">
+            <p>LoTW replies</p>
+            <pre ref={lotwLogRef}>{lotwLog || "Replies from LoTW and Trusted QSL appear here."}</pre>
+          </div>
+          </>
         ) : null}
 
         {tab === "eqsl" ? (

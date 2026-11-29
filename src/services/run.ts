@@ -15,6 +15,7 @@ export type ServiceAction =
 export type ServiceOutcome = {
   message: string;
   changed: Qso[];
+  reply?: string;
   lotw?: Partial<LotwSettings>;
 };
 
@@ -71,8 +72,12 @@ async function runLotw(
       tqslPath: lotw.tqslPath,
       password: lotw.tqslPassword,
     });
-    if (!result.ok) return { message: result.message, changed: [] };
-    return { message: tail(result.message, waiting.length - batch.length), changed: markSent(batch, batch.map((qso) => qso.id), "lotwSent") };
+    if (!result.ok) return { message: result.message, reply: result.reply, changed: [] };
+    return {
+      message: tail(result.message, waiting.length - batch.length),
+      reply: result.reply,
+      changed: markSent(batch, batch.map((qso) => qso.id), "lotwSent"),
+    };
   }
 
   if (!lotw.username.trim() || !lotw.password) {
@@ -87,8 +92,8 @@ async function runLotw(
     mode,
     since,
   });
-  if (!result.ok) return { message: result.message, changed: [] };
-  if (mode === "test") return { message: result.message, changed: [] };
+  if (!result.ok) return { message: result.message, reply: result.reply, changed: [] };
+  if (mode === "test") return { message: result.message, reply: result.reply, changed: [] };
 
   const remote = parseAdif(result.adif ?? "");
   const header = adifHeaderFields(result.adif ?? "");
@@ -103,6 +108,7 @@ async function runLotw(
   const verb = mode === "verify" ? "marked uploaded" : "updated";
   return {
     message: `LoTW accepted the login. ${remote.length.toLocaleString()} ${noun} downloaded, ${applied.matched.toLocaleString()} matched this log, ${applied.changed.length.toLocaleString()} ${verb}.`,
+    reply: result.reply,
     changed: applied.changed,
     lotw: lotwPatch,
   };

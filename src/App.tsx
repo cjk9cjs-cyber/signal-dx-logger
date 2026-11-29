@@ -41,7 +41,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.8", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.9", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -495,11 +495,11 @@ export default function App() {
     return outcome.message;
   }
 
-  async function onService(action: ServiceAction): Promise<string> {
+  async function onService(action: ServiceAction): Promise<{ message: string; reply: string }> {
     const outcome = await runOnline(action, settings, qsos);
     const message = await applyOutcome(outcome);
     setToast(message);
-    return message;
+    return { message, reply: outcome.reply ?? "" };
   }
 
   const queuedPush = useRef(new Set<string>());

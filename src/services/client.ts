@@ -64,6 +64,7 @@ export type InboundEvent =
 export type ApiResult = {
   ok: boolean;
   message: string;
+  reply?: string;
   adif?: string;
   sentIds?: string[];
   locations?: string[];

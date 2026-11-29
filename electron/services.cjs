@@ -4,7 +4,7 @@ const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises")
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.1.8 (desktop logger)";
+const USER_AGENT = "SignalDX/1.1.9 (desktop logger)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -211,6 +211,20 @@ function runFile(file, args) {
   });
 }
 
+function lotwReply(text, secrets) {
+  const clean = clip(String(text), secrets);
+  const end = clean.search(/<EOH>/i);
+  const head = (end >= 0 ? clean.slice(0, end) : clean).trim();
+  const tagAt = head.indexOf("<");
+  const prose = (tagAt >= 0 ? head.slice(0, tagAt) : head).replace(/\s+/g, " ").trim();
+  const fields = [];
+  for (const match of head.matchAll(/<(APP_LoTW_[A-Za-z0-9_]+):(\d+)>([\s\S]*?)(?=<|$)/gi)) {
+    const length = Number(match[2]);
+    fields.push(`${match[1]}: ${match[3].slice(0, length).trim()}`);
+  }
+  return [prose, fields.join("\n")].filter(Boolean).join("\n").slice(0, 8000);
+}
+
 async function lotwDownload(body) {
   const username = str(body.username);
   const password = str(body.password);
@@ -240,15 +254,16 @@ async function lotwDownload(body) {
   }
   const text = await response.text();
   const secrets = [password, username];
+  const reply = lotwReply(text, secrets);
   if (!/<EOH>/i.test(text)) {
     const plain = clip(text, secrets);
     if (/password|user ?name|login|denied|invalid|incorrect/i.test(plain)) {
-      return fail("LoTW did not accept that username and password.");
+      return { ...fail("LoTW did not accept that username and password."), reply };
     }
-    return fail(plain || "LoTW did not return a log.");
+    return { ...fail(plain || "LoTW did not return a log."), reply };
   }
-  if (mode === "test") return { ok: true, message: "LoTW accepted the username and password." };
-  return { ok: true, message: "Downloaded.", adif: text };
+  if (mode === "test") return { ok: true, message: "LoTW accepted the username and password.", reply };
+  return { ok: true, message: "Downloaded.", adif: text, reply };
 }
 
 async function lotwUpload(body) {
@@ -279,11 +294,11 @@ async function lotwUpload(body) {
     if (password) args.push("-p", password);
     args.push(file);
     const result = await runFile(tqsl, args);
-    const output = redact(result.output, [password]).slice(0, 500);
+    const reply = redact(result.output, [password]).slice(0, 16000);
     if (result.code === 0) {
-      return { ok: true, message: output ? `Trusted QSL uploaded the log. ${output}` : "Trusted QSL signed the log and uploaded it to LoTW." };
+      return { ok: true, message: "Trusted QSL signed the log and uploaded it to LoTW.", reply };
     }
-    return fail(output || `Trusted QSL exited with code ${result.code}.`);
+    return { ...fail(reply || `Trusted QSL exited with code ${result.code}.`), reply };
   } catch {
     return fail("Trusted QSL could not be started. Check that TQSL is installed.");
   } finally {
