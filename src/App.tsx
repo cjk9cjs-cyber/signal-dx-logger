@@ -650,6 +650,10 @@ export default function App() {
   }
 
   commands.current = (command: string) => {
+    if (command === "howto") {
+      void window.signalDx?.updates("open-howto");
+      return;
+    }
     if (command === "about") {
       setAboutOpen(true);
       void window.signalDx?.updates("get").then((status) => {
@@ -882,6 +886,7 @@ export default function App() {
           }}
           onNotes={() => void window.signalDx?.updates("open-release")}
           onReadme={() => void window.signalDx?.updates("open-readme")}
+          onHowto={() => void window.signalDx?.updates("open-howto")}
           onReleases={() => void window.signalDx?.updates("open-releases")}
         />
       ) : null}

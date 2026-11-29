@@ -22,6 +22,7 @@ export function AboutDialog({
   onStartup,
   onNotes,
   onReadme,
+  onHowto,
   onReleases,
 }: {
   info: UpdateStatus;
@@ -31,6 +32,7 @@ export function AboutDialog({
   onStartup: (enabled: boolean) => Promise<void>;
   onNotes: () => void;
   onReadme: () => void;
+  onHowto: () => void;
   onReleases: () => void;
 }) {
   return (
@@ -93,6 +95,9 @@ export function AboutDialog({
 
         <h3 className="about-heading">Documentation</h3>
         <div className="service-actions">
+          <button type="button" className="ghost" onClick={onHowto} title="Opens the operator guide">
+            How to
+          </button>
           <button type="button" className="ghost" onClick={onReadme} title="Opens the project README">
             Open README
           </button>
@@ -100,7 +105,7 @@ export function AboutDialog({
             Releases
           </button>
         </div>
-        <p className="about-docs">The README covers the logbook, ADIF import and export, and how other programs on this computer can add contacts.</p>
+        <p className="about-docs">How to use Signal DX Logger covers logging, logbooks, ADIF and ADIX, QRZ, LoTW, and WSJT-X.</p>
 
         <h3 className="about-heading">Acknowledgments</h3>
         <p className="about-ack">{ACKNOWLEDGMENTS}</p>

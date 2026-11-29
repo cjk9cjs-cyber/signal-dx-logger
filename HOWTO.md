@@ -1,0 +1,109 @@
+# How to use Signal DX Logger
+
+Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.0.0 and the next release.
+
+## Install
+
+Run `SignalDX-Logger-Setup-1.0.0.exe`.
+
+- **Install for me** puts the logbook in your Windows account.
+- **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.
+
+The logbooks, station settings, and logins are stored for the Windows account that is signed in. They are not copied into the installer.
+
+## Set up the station
+
+Open **Logbook → Settings**, or press `Ctrl+,`.
+
+On **Station**, enter your callsign and Maidenhead grid. Name, state, country, power, radio, and antenna are optional. The grid is what produces beam headings and distance.
+
+These station details are shared by every logbook on this computer. Switching logbooks does not clear them.
+
+## Log a contact
+
+Press `Ctrl+N` or choose **Logbook → Add QSO**.
+
+Type the callsign and press Enter. The form keeps the band, frequency, mode, and RST from the previous contact. Date and time are UTC. **Now** fills the current UTC date and time.
+
+A new DXCC entity, band, or mode is marked while you type. US calls can fill name, city, state, and grid from the FCC record.
+
+## Work with rows
+
+Click a row to highlight it. The contact does not open.
+
+- **Ctrl+click** adds or removes a contact.
+- **Shift+click** highlights a range.
+- **Escape** clears the highlight.
+- **Right-click** a highlighted row and choose **Edit** to open that contact.
+- **Right-click** and choose **Update from QRZ** to fill name, city, state, grid, country, CQ and ITU zones, and IOTA for every highlighted contact.
+- **Right-click** and choose **Delete**, or press **Delete**, to remove the highlighted contacts. The logbook asks before anything is removed.
+
+Pairs of rows are tinted light blue. The row you highlighted is a brighter blue.
+
+Drag a column heading to move it. Drag the edge of a heading to change its width. The × on a heading hides that column. Order, width, and which columns are visible are remembered the next time the logbook opens.
+
+## More than one logbook
+
+The list on the left is the logbooks on this computer. The one that is open is marked **Default**. New contacts, imports, and lookups go into that logbook, and that logbook opens the next time you start Signal DX Logger.
+
+Click another name to make it the default. **Rename** changes the name. Double-click a name to rename it in the list. Creating a logbook adds it to the list and leaves the current one open.
+
+**File → Databases** (`Ctrl+L`) is the same list, plus backup and database tools.
+
+## Import and export
+
+**Import** reads ADIF (`.adi`, `.adif`) and ADIX (`.adx`). You can also drop a file on the window, or use **File → Import ADIF or ADIX** (`Ctrl+I`). Contacts already in the open logbook are skipped.
+
+**Export** writes the open logbook. If a search, band, or mode filter is on, only the contacts you are looking at are written.
+
+- **ADIF** is `Ctrl+E`.
+- **ADIX** is `Ctrl+Shift+E`.
+
+## QRZ callsign lookup
+
+**Logbook → QRZ** is where the QRZ username and password go. That login is only for callsign lookup.
+
+Highlight one contact or a group, then use the **QRZ** button, **Logbook → QRZ lookup** (`Ctrl+Shift+Q`), or the right-click command **Update from QRZ**.
+
+The logbook API key on that same tab is only for sending the log to QRZ. It is not used for lookup.
+
+## LoTW, eQSL, Club Log, and QRZ Logbook
+
+Each service has its own tab under **Logbook**. Logins stay on this computer.
+
+A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads.
+
+LoTW upload uses Trusted QSL on this PC. On the LoTW tab, **Find TQSL** locates `tqsl.exe`, and the station location and callsign certificate are read from the Trusted QSL folder on this computer. The private key folder is not read.
+
+LoTW download commands are listed separately:
+
+- Test account
+- Upload unsent
+- Verify new uploads
+- Verify all uploads
+- Download new confirmations
+- Download all confirmations
+
+Download all uses the full LoTW history. Download new uses the last confirmation the logbook has already seen.
+
+## WSJT-X and other programs
+
+**Logbook → Connections** uses the same UDP arrangement as HRD Logbook QSO Forwarding.
+
+**UDP Receive** listens on port **2333**. In WSJT-X, open File → Settings → Reporting, turn on **N1MM Logger+ Broadcasts**, and set the address to `127.0.0.1` and the port to `2333`. When you log a contact in WSJT-X, it is added to the open logbook.
+
+**UDP Send** is port **12060** at `127.0.0.1`. Each contact you log in Signal DX Logger is forwarded there for another logging program that listens for HRD-style contact messages.
+
+The two ports have to be different. Passwords and API keys are not sent on either port.
+
+## Awards
+
+**Awards**, or `Ctrl+Shift+A`, shows DXCC and WAS. A green dot is confirmed on that band by paper QSL, LoTW, or eQSL. Amber is worked and not yet confirmed.
+
+## Copies of the log
+
+A copy of each logbook is saved when you close Signal DX Logger, and again about 20 seconds after a logbook changes. The last 14 copies of each logbook are kept. Restore adds that copy as a new logbook and opens it.
+
+**File → Backup database** writes a copy you choose. **File → Restore database** opens a copy as a new logbook.
+
+**Tools** can check the database, compact it, or remove duplicate contacts. The copy with the most confirmations is the one that is kept.
