@@ -14,6 +14,7 @@ export type ColumnId =
   | "qth"
   | "grid"
   | "state"
+  | "flag"
   | "entity"
   | "continent"
   | "cq"
@@ -49,6 +50,7 @@ export const LOG_COLUMNS: LogColumn[] = [
   { id: "qth", label: "QTH" },
   { id: "grid", label: "Grid", mono: true },
   { id: "state", label: "State" },
+  { id: "flag", label: "Flag" },
   { id: "entity", label: "Country" },
   { id: "continent", label: "Cont" },
   { id: "cq", label: "CQ" },
@@ -78,6 +80,7 @@ export const DEFAULT_COLUMNS: ColumnId[] = [
   "rcvd",
   "name",
   "state",
+  "flag",
   "entity",
   "grid",
   "lotwSent",
@@ -86,7 +89,7 @@ export const DEFAULT_COLUMNS: ColumnId[] = [
 ];
 
 const STORAGE_KEY = "signal-dx-log-columns";
-const LAYOUT_VERSION = 3;
+const LAYOUT_VERSION = 4;
 const ADDED_IN_V2: ColumnId[] = ["name", "state", "entity", "lotwSent", "lotwRcvd"];
 const MIN_WIDTH = 48;
 const MAX_WIDTH = 520;
@@ -105,6 +108,7 @@ export const DEFAULT_WIDTHS: Record<ColumnId, number> = {
   qth: 140,
   grid: 84,
   state: 120,
+  flag: 66,
   entity: 168,
   continent: 64,
   cq: 52,
@@ -140,6 +144,14 @@ function withContactColumns(ids: ColumnId[]): ColumnId[] {
     const index = next.indexOf(after);
     next.splice(index < 0 ? next.length : index + 1, 0, id);
   }
+  return next;
+}
+
+function withFlagColumn(ids: ColumnId[]): ColumnId[] {
+  if (ids.includes("flag")) return ids;
+  const next = [...ids];
+  const index = next.indexOf("entity");
+  next.splice(index < 0 ? next.length : index, 0, "flag");
   return next;
 }
 
@@ -179,7 +191,7 @@ export function loadLayout(): { ids: ColumnId[]; widths: ColumnWidths } {
       return { ids: ids.length > 0 ? ids : [...DEFAULT_COLUMNS], widths: knownWidths(raw.widths) };
     }
     const previous = knownIds(raw);
-    return { ids: withContactColumns(previous.length > 0 ? previous : [...DEFAULT_COLUMNS]), widths: {} };
+    return { ids: withFlagColumn(withContactColumns(previous.length > 0 ? previous : [...DEFAULT_COLUMNS])), widths: {} };
   } catch {
     return { ids: [...DEFAULT_COLUMNS], widths: {} };
   }
@@ -260,6 +272,8 @@ export function cellText(id: ColumnId, qso: Qso): string {
       return qso.lotwRcvd === "Y" ? "Yes" : "No";
     case "qsl":
       return qslMarks(qso);
+    case "flag":
+      return "";
     default:
       return "";
   }

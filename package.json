@@ -1,7 +1,7 @@
 {
   "name": "signal-dx-logger",
   "private": true,
-  "version": "1.1.9",
+  "version": "1.1.10",
   "description": "Windows ham radio logbook",
   "author": "CJ",
   "type": "module",
@@ -27,7 +27,10 @@
       "package.json"
     ],
     "extraResources": [
-      { "from": "HOWTO.pdf", "to": "HOWTO.pdf" }
+      {
+        "from": "HOWTO.pdf",
+        "to": "HOWTO.pdf"
+      }
     ],
     "asar": true,
     "win": {
@@ -48,6 +51,7 @@
     }
   },
   "dependencies": {
+    "flag-icons": "7.6.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

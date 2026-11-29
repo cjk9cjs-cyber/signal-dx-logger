@@ -568,6 +568,8 @@ body.column-resizing, body.column-resizing * { cursor: col-resize !important; us
 .call-cell { font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; letter-spacing: 0.04em; }
 .empty { text-align: center; color: var(--muted); padding: 48px 16px !important; white-space: normal; }
 .qsl-cell { color: var(--green); }
+.flag-cell { text-align: center; padding-left: 4px; padding-right: 4px; }
+.country-flag { display: inline-block; width: 24px; height: 18px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28); vertical-align: middle; background-size: cover; }
 
 .awards {
   width: 420px;

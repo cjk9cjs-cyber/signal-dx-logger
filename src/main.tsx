@@ -7,6 +7,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "@fontsource/oswald/500.css";
+import "flag-icons/css/flag-icons.min.css";
 import App from "./App.tsx";
 import "./styles.css";
 

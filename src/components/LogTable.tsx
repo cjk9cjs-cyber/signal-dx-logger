@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { cellText, columnById, columnWidth, DEFAULT_WIDTHS, loadLayout, LOG_COLUMNS, storeLayout, type ColumnId, type ColumnWidths } from "../columns.ts";
+import { flagCode } from "../flags.ts";
 import { operatorCall } from "../dxcc.ts";
 import type { Qso } from "../types.ts";
 
@@ -348,6 +349,14 @@ export function LogTable({
                       ]
                         .filter(Boolean)
                         .join(" ");
+                      if (id === "flag") {
+                        const code = flagCode(qso.dxcc);
+                        return (
+                          <td key={id} className="flag-cell">
+                            {code ? <span className={`fi fi-${code} country-flag`} role="img" aria-label={qso.country} title={qso.country} /> : null}
+                          </td>
+                        );
+                      }
                       return (
                         <td key={id} className={className || undefined}>
                           {text}

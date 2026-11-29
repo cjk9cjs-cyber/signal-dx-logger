@@ -1,10 +1,10 @@
 # How to use Signal DX Logger
 
-Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.1.9.
+Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.1.10.
 
 ## Install
 
-Run `SignalDX-Logger-Setup-1.1.9.exe`.
+Run `SignalDX-Logger-Setup-1.1.10.exe`.
 
 - **Install for me** puts the logbook in your Windows account.
 - **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.
@@ -40,7 +40,7 @@ Click a row to highlight it. The contact does not open.
 
 Pairs of rows are tinted light blue. The row you highlighted is a brighter blue.
 
-Drag a column heading to move it. Drag the edge of a heading to change its width. The × on a heading hides that column. Order, width, and which columns are visible are remembered the next time the logbook opens.
+Drag a column heading to move it. Drag the edge of a heading to change its width. The Flag column shows the flag of each contact's country. The × on a heading hides that column. Order, width, and which columns are visible are remembered the next time the logbook opens.
 
 ## More than one logbook
 
