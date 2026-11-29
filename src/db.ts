@@ -149,7 +149,7 @@ export async function logFileInfo(): Promise<LogFileInfo> {
 
 export type AutoBackup = { file: string; id: string; name: string; when: string; bytes: number };
 
-export type BackupStatus = { enabled: boolean; folder: string; custom: boolean; keep: number; error: string; recent: AutoBackup[] };
+export type BackupStatus = { enabled: boolean; folder: string; custom: boolean; keep: number; error: string; recent: AutoBackup[]; message?: string };
 
 function backupFrom(result: LogBridgeResult): BackupStatus {
   return {
@@ -159,6 +159,7 @@ function backupFrom(result: LogBridgeResult): BackupStatus {
     keep: result.keep ?? 14,
     error: result.error ?? "",
     recent: result.recent ?? [],
+    message: result.message,
   };
 }
 

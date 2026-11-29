@@ -291,15 +291,19 @@ export function SettingsDialog({
 
         {tab === "clublog" ? (
           <ServicePanel
-            copy="A logged contact can be sent to Club Log. Club Log uses an API token from Club Log Settings, then API. Signal DX does not ask for your Club Log password."
+            copy="A logged contact is sent with the email address on the Club Log account and an application password. Create that password in Club Log under Settings, then API. The password for the Club Log website is not used. The callsign has to belong to that email address."
             unsent={unsent.clublog}
             busy={busy}
             result={result}
             fields={
               <>
                 <label className="wide">
-                  API token
-                  <input type="password" value={settings.clublog.token} autoComplete="off" onChange={(event) => patch({ clublog: { ...settings.clublog, token: event.target.value } })} />
+                  Email
+                  <input value={settings.clublog.email} autoComplete="off" onChange={(event) => patch({ clublog: { ...settings.clublog, email: event.target.value } })} />
+                </label>
+                <label>
+                  Password
+                  <input type="password" value={settings.clublog.password} autoComplete="off" onChange={(event) => patch({ clublog: { ...settings.clublog, password: event.target.value } })} />
                 </label>
                 <label>
                   Callsign

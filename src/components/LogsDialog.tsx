@@ -6,6 +6,7 @@ export function LogPicker({
   active,
   onOpen,
   onBackup,
+  onBackupFolder,
   onRestore,
   onManage,
   onRename,
@@ -14,6 +15,7 @@ export function LogPicker({
   active: LogFile;
   onOpen: (id: string) => Promise<void>;
   onBackup: () => void;
+  onBackupFolder: () => void;
   onRestore: () => void;
   onManage: () => void;
   onRename: (id: string, name: string) => Promise<void>;
@@ -110,6 +112,7 @@ export function LogPicker({
       </div>
       <div className="db-list-actions">
         <button type="button" className="ghost" onClick={onBackup}>Backup…</button>
+        <button type="button" className="ghost" onClick={onBackupFolder} title="Choose where automatic backups are saved">Backup folder…</button>
         <button type="button" className="ghost" onClick={onRestore}>Restore…</button>
         <button type="button" className="ghost" onClick={() => beginRename(active)}>Rename</button>
         <button type="button" className="ghost" onClick={onManage}>Manage…</button>
@@ -298,6 +301,7 @@ export function LogsDialog({
             Back up databases automatically
           </label>
           <p>A copy is saved when you close Signal DX Logger. Another copy is saved about 20 seconds after a database changes. The last 14 copies of each database are kept. Restore adds that copy as a new database and opens it.</p>
+          <strong>Automatic backup folder</strong>
           <div className="backup-folder">
             <span>{backupFolder || "The default folder on this computer"}</span>
             <button

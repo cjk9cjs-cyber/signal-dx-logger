@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   myAntenna: "",
   lotw: { username: "", password: "", ownCall: "", tqslLocation: "", tqslCall: "", tqslPath: "", tqslPassword: "", lastQsl: "", lastQsoRx: "", uploadMode: "manual" },
   eqsl: { username: "", password: "", qthNickname: "" },
-  clublog: { token: "", callsign: "" },
+  clublog: { email: "", password: "", callsign: "" },
   qrz: { username: "", password: "", apiKey: "", stationCall: "" },
 };
 

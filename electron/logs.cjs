@@ -322,12 +322,19 @@ function stamp() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
+function safeLogName(id) {
+  const entry = readCatalog().logs.find((log) => log.id === id);
+  return (entry?.name || "log").replace(/[<>:"/\\|?*]/g, "").trim() || "log";
+}
+
 function pruneBackups(id) {
-  const files = readdirSync(backupDir(id))
+  const dir = backupDir(id);
+  const files = readdirSync(dir)
     .filter((name) => name.endsWith(".sqlite"))
-    .sort();
-  for (const name of files.slice(0, Math.max(0, files.length - KEEP_BACKUPS))) {
-    rmSync(path.join(backupDir(id), name), { force: true });
+    .map((name) => ({ name, mtime: statSync(path.join(dir, name)).mtimeMs }))
+    .sort((a, b) => a.mtime - b.mtime);
+  for (const file of files.slice(0, Math.max(0, files.length - KEEP_BACKUPS))) {
+    rmSync(path.join(dir, file.name), { force: true });
   }
 }
 
@@ -339,7 +346,7 @@ function backupOne(id) {
   const hash = createHash("sha256").update(bytes).digest("hex");
   const previous = readLatest(id);
   if (previous && previous.hash === hash) return false;
-  copyFileSync(source, path.join(backupDir(id), `${stamp()}.sqlite`));
+  copyFileSync(source, path.join(backupDir(id), `${safeLogName(id)} ${stamp()}.sqlite`));
   writeLatest(id, { size: bytes.length, hash });
   pruneBackups(id);
   return true;
@@ -427,12 +434,13 @@ async function chooseBackupFolder() {
     defaultPath: backupsRoot(),
     properties: ["openDirectory", "createDirectory"],
   });
-  if (picked.canceled || !picked.filePaths[0]) return backupStatus();
+  if (picked.canceled || !picked.filePaths[0]) return { ...backupStatus(), message: "" };
   const settings = backupSettings();
-  saveBackupSettings(settings.enabled, assertBackupFolder(picked.filePaths[0]));
+  const folder = assertBackupFolder(picked.filePaths[0]);
+  saveBackupSettings(settings.enabled, folder);
   backupError = "";
   runAutoBackup();
-  return backupStatus();
+  return { ...backupStatus(), message: `Automatic backups go to ${folder}.` };
 }
 
 function assertInsideBackups(filePath) {
@@ -449,7 +457,7 @@ async function backupLog() {
   const safeName = (entry?.name || "log").replace(/[<>:"/\\|?*]/g, "").trim() || "log";
   const picked = await dialog.showSaveDialog(windowForDialog(), {
     title: "Back up log",
-    defaultPath: path.join(app.getPath("documents"), `${safeName}.sqlite`),
+    defaultPath: path.join(app.getPath("documents"), `${safeName} ${stamp().slice(0, 10)}.sqlite`),
     filters: [{ name: "Signal DX log", extensions: ["sqlite"] }],
   });
   if (picked.canceled || !picked.filePath) return { ok: true, message: "Backup cancelled." };

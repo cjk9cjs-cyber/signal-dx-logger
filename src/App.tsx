@@ -9,7 +9,7 @@ import { EntryForm } from "./components/EntryForm.tsx";
 import { LogTable } from "./components/LogTable.tsx";
 import { SettingsDialog, type SettingsTab } from "./components/SettingsDialog.tsx";
 import { LogPicker, LogsDialog } from "./components/LogsDialog.tsx";
-import { clearQsos, createLog, databaseTool, deleteQso, deleteQsos, openDesktopLog, openLog, removeLog, renameLog, restoreAutoBackup, saveQso, saveQsos, saveSettings, type DatabaseTool, type LogFile, type LogSnapshot } from "./db.ts";
+import { chooseBackupFolder, clearQsos, createLog, databaseTool, deleteQso, deleteQsos, openDesktopLog, openLog, removeLog, renameLog, restoreAutoBackup, saveQso, saveQsos, saveSettings, type DatabaseTool, type LogFile, type LogSnapshot } from "./db.ts";
 import { placeRemoteQso, qsoFromRemote, qsosFromAdif } from "./inboundLog.ts";
 import type { InboundStatus, UpdateStatus } from "./services/client.ts";
 import { postService } from "./services/client.ts";
@@ -41,7 +41,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.2", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.3", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -508,7 +508,7 @@ export default function App() {
     const current = settingsRef.current;
     let ok = true;
     if (current.eqsl.username.trim() && current.eqsl.password) ok = (await sendService({ service: "eqsl", action: "upload" })) && ok;
-    if (current.clublog.token.trim()) ok = (await sendService({ service: "clublog", action: "upload" })) && ok;
+    if (current.clublog.email.trim() && current.clublog.password) ok = (await sendService({ service: "clublog", action: "upload" })) && ok;
     if (current.qrz.apiKey.trim()) ok = (await sendService({ service: "qrz", action: "upload" })) && ok;
     if (includeLotw) ok = (await sendService({ service: "lotw", action: "upload" })) && ok;
     const lotwAuto = current.lotw.uploadMode === "auto";
@@ -519,7 +519,7 @@ export default function App() {
         continue;
       }
       const eqslDone = !(current.eqsl.username.trim() && current.eqsl.password) || qso.eqslSent === "Y";
-      const clubDone = !current.clublog.token.trim() || qso.clublogSent === "Y";
+      const clubDone = !(current.clublog.email.trim() && current.clublog.password) || qso.clublogSent === "Y";
       const qrzDone = !current.qrz.apiKey.trim() || qso.qrzSent === "Y";
       const lotwDone = includeLotw ? qso.lotwSent === "Y" : !lotwAuto || qso.lotwSent === "Y";
       if (eqslDone && clubDone && qrzDone && lotwDone) queuedPush.current.delete(id);
@@ -815,6 +815,13 @@ export default function App() {
                   if (result.message) setToast(result.message);
                 })
                 .catch((error: unknown) => setToast(error instanceof Error ? error.message : "Backup failed."));
+            }}
+            onBackupFolder={() => {
+              void chooseBackupFolder()
+                .then((status) => {
+                  if (status.message) setToast(status.message);
+                })
+                .catch((error: unknown) => setToast(error instanceof Error ? error.message : "Could not choose that folder."));
             }}
             onRestore={() => {
               void databaseTool("restore")

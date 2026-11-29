@@ -3,7 +3,7 @@ const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises")
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.1.2 (desktop logger)";
+const USER_AGENT = "SignalDX/1.1.3 (desktop logger)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -399,48 +399,120 @@ async function eqslInbox(body) {
   return { ok: true, message: "Downloaded.", adif: file.body };
 }
 
-async function clublogTest(body) {
-  const token = str(body.token);
-  if (!token) return fail("Paste a Club Log API token first.");
+let clublogHold = "";
+
+function clublogLogin(body) {
+  const email = str(body.email);
+  const password = str(body.password);
+  const call = callsign(body.callsign);
+  return { email, password, call };
+}
+
+function clublogKey(login) {
+  return `${login.email.toLowerCase()}\n${login.password}\n${login.call}`;
+}
+
+function clublogReady(login) {
+  if (!login.email || !login.password) return fail("Enter the Club Log email and application password first.");
+  if (!login.call) return fail("Enter the Club Log callsign.");
+  if (clublogHold && clublogHold === clublogKey(login)) {
+    return fail("Club Log refused that email or password. Change them before trying again, so this computer is not blocked.");
+  }
+  return null;
+}
+
+function oneAdifRecord(adif) {
+  const source = String(adif);
+  const eoh = source.toUpperCase().indexOf("<EOH>");
+  const body = eoh >= 0 ? source.slice(eoh + 5) : source;
+  const eor = body.toUpperCase().indexOf("<EOR>");
+  return (eor >= 0 ? body.slice(0, eor + 5) : body).trim();
+}
+
+function clublogAuthProblem(text) {
+  return /password|e-?mail|login|denied|invalid|unauthor|api key|forbidden|callsign/i.test(text);
+}
+
+async function clublogRealtime(login, adif) {
+  const blocked = clublogReady(login);
+  if (blocked) return blocked;
+  const form = new URLSearchParams();
+  form.set("email", login.email);
+  form.set("password", login.password);
+  form.set("callsign", login.call);
+  form.set("api", "SignalDX");
+  if (adif) form.set("adif", adif);
   let response;
   try {
-    response = await fetch("https://clublog.org/api/v1/dxcc/lookup?call=W1AW", {
-      headers: { Authorization: `Bearer ${token}`, "User-Agent": USER_AGENT },
+    response = await fetch("https://clublog.org/realtime.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
+      body: form,
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
     return fail("Could not reach Club Log.");
   }
-  if (response.status === 401 || response.status === 403) return fail("Club Log rejected that API token.");
-  if (!response.ok) return fail(clip(await response.text(), [token]) || `Club Log returned ${response.status}.`);
-  return { ok: true, message: "Club Log accepted the API token." };
+  const text = clip(await response.text(), [login.password, login.email]);
+  if (response.status === 403) {
+    if (!adif && /adif|record/i.test(text) && !/password|login|api key/i.test(text)) {
+      clublogHold = "";
+      return { ok: true, message: "Club Log accepted the email and password." };
+    }
+    if (clublogAuthProblem(text) || !text) clublogHold = clublogKey(login);
+    return fail(text || "Club Log refused that email or password.");
+  }
+  if (response.status === 200) {
+    clublogHold = "";
+    if (!adif) return { ok: true, message: "Club Log accepted the email and password." };
+    return { ok: true, message: text || "Club Log accepted the contact." };
+  }
+  if (response.status === 400 && !adif && !clublogAuthProblem(text)) {
+    clublogHold = "";
+    return { ok: true, message: "Club Log accepted the email and password." };
+  }
+  return fail(text || `Club Log returned ${response.status}.`);
+}
+
+async function clublogTest(body) {
+  return clublogRealtime(clublogLogin(body), "");
 }
 
 async function clublogUpload(body) {
-  const token = str(body.token);
-  const call = callsign(body.callsign);
+  const login = clublogLogin(body);
   const adif = typeof body.adif === "string" ? body.adif : "";
-  if (!token) return fail("Paste a Club Log API token first.");
-  if (!call) return fail("Enter the Club Log callsign.");
+  const blocked = clublogReady(login);
+  if (blocked) return blocked;
   if (!adif.trim()) return fail("There are no QSOs to upload.");
   if (tooBig(adif)) return fail("That upload is larger than 15 MB. Upload again to send the next batch.");
+  const records = adif.toUpperCase().split("<EOR>").length - 1;
+  if (records <= 1) return clublogRealtime(login, oneAdifRecord(adif));
   const form = new FormData();
+  form.append("email", login.email);
+  form.append("password", login.password);
+  form.append("callsign", login.call);
+  form.append("api", "SignalDX");
   form.append("file", new Blob([adif], { type: "text/plain" }), "signal-dx.adi");
   let response;
   try {
-    response = await fetch(`https://clublog.org/api/v1/logs/${encodeURIComponent(call)}/uploads`, {
+    response = await fetch("https://clublog.org/putlogs.php", {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "User-Agent": USER_AGENT },
+      headers: { "User-Agent": USER_AGENT },
       body: form,
       signal: AbortSignal.timeout(120_000),
     });
   } catch {
     return fail("Could not reach Club Log.");
   }
-  const text = clip(await response.text(), [token]);
-  if (response.status === 401 || response.status === 403) return fail("Club Log rejected that API token.");
-  if (response.status === 202 || response.status === 200) return { ok: true, message: "Club Log accepted the upload." };
-  if (response.status === 409) return { ok: true, message: "Club Log already has this exact file. Those QSOs are marked sent." };
+  const text = clip(await response.text(), [login.password, login.email]);
+  if (response.status === 403) {
+    if (clublogAuthProblem(text) || !text) clublogHold = clublogKey(login);
+    return fail(text || "Club Log refused that email or password.");
+  }
+  if (response.status === 200) {
+    clublogHold = "";
+    return { ok: true, message: text || "Club Log accepted the upload." };
+  }
   return fail(text || `Club Log returned ${response.status}.`);
 }
 

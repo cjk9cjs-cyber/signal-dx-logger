@@ -152,20 +152,25 @@ async function runClublog(
   qsos: Qso[],
 ): Promise<ServiceOutcome> {
   const clublog = settings.clublog;
-  if (!clublog.token.trim()) {
-    return { message: "Paste a Club Log API token. Create one in Club Log under Settings, then API. Your Club Log password stays there.", changed: [] };
-  }
-  if (action.action === "test") {
-    const result = await postService("/api/services/clublog/test", { token: clublog.token.trim() });
-    return { message: result.message, changed: [] };
+  if (!clublog.email.trim() || !clublog.password) {
+    return { message: "Enter the Club Log email and application password.", changed: [] };
   }
   const call = clublog.callsign.trim().toUpperCase() || stationCall(settings);
   if (!call) return { message: "Enter the Club Log callsign, or set your callsign on the Station tab.", changed: [] };
+  if (action.action === "test") {
+    const result = await postService("/api/services/clublog/test", {
+      email: clublog.email.trim(),
+      password: clublog.password,
+      callsign: call,
+    });
+    return { message: result.message, changed: [] };
+  }
   const waiting = pending(qsos, "clublogSent");
   if (waiting.length === 0) return { message: "Every complete QSO is already marked sent to Club Log.", changed: [] };
   const batch = waiting.slice(0, BATCH);
   const result = await postService("/api/services/clublog/upload", {
-    token: clublog.token.trim(),
+    email: clublog.email.trim(),
+    password: clublog.password,
     callsign: call,
     adif: exportAdif(batch, { stationCall: call }),
   });

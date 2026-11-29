@@ -53,7 +53,7 @@ export function AboutDialog({
           <dt>Email</dt>
           <dd>{EMAIL}</dd>
           <dt>Version</dt>
-          <dd>{info.currentVersion || "1.1.2"}</dd>
+          <dd>{info.currentVersion || "1.1.3"}</dd>
           <dt>Version date</dt>
           <dd>{VERSION_DATE}</dd>
           <dt>Date created</dt>
