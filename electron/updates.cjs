@@ -8,7 +8,6 @@ const path = require("node:path");
 const API_URL = "https://api.github.com/repos/cjk9cjs-cyber/signal-dx-logger/releases/latest";
 const RELEASES_URL = "https://github.com/cjk9cjs-cyber/signal-dx-logger/releases";
 const README_URL = "https://github.com/cjk9cjs-cyber/signal-dx-logger/blob/master/README.md";
-const HOWTO_URL = "https://github.com/cjk9cjs-cyber/signal-dx-logger/blob/master/HOWTO.md";
 const MAX_INSTALLER_BYTES = 250 * 1024 * 1024;
 
 let state = {
@@ -343,7 +342,10 @@ function handleUpdates(action, payload) {
     return snapshot();
   }
   if (action === "open-howto") {
-    void shell.openExternal(HOWTO_URL);
+    const file = app.isPackaged
+      ? path.join(process.resourcesPath, "HOWTO.pdf")
+      : path.join(app.getAppPath(), "HOWTO.pdf");
+    void shell.openPath(file);
     return snapshot();
   }
   if (action === "open-releases") {

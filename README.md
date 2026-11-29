@@ -2,7 +2,7 @@
 
 A Windows logbook. Type a callsign, confirm the DXCC entity, and press Enter. Each log is its own SQLite database file, so more than one log can live on this computer.
 
-Operators: [How to use Signal DX Logger](HOWTO.md).
+Operators: [How to use Signal DX Logger](HOWTO.pdf).
 
 ```bash
 npm install

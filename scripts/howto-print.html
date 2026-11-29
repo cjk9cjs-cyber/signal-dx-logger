@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>How to use Signal DX Logger</title>
+<style>
+  @page { size: letter; margin: 0.7in 0.75in; }
+  body { margin: 0; color: #102033; font: 11.5pt/1.45 "Segoe UI", sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 22pt; letter-spacing: 0.04em; color: #0b3a4a; }
+  .sub { margin: 0 0 18px; color: #3d5a73; }
+  h2 { margin: 18px 0 6px; font-size: 13.5pt; color: #0e6f86; page-break-after: avoid; }
+  p { margin: 0 0 8px; }
+  ul { margin: 0 0 8px; padding-left: 1.2em; }
+  li { margin: 2px 0; }
+  strong { font-weight: 650; }
+  code { font-family: Consolas, monospace; font-size: 10.5pt; }
+</style>
+</head>
+<body>
+<h1>How to use Signal DX Logger</h1>
+<p class="sub">Windows ham radio logbook. Contacts stay on this computer.</p>
+
+<h2>Install</h2>
+<p>Run <code>SignalDX-Logger-Setup-1.0.0.exe</code>.</p>
+<ul>
+  <li><strong>Install for me</strong> puts the logbook in your Windows account.</li>
+  <li><strong>Install for anyone who uses this computer</strong> puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.</li>
+</ul>
+<p>The logbooks, station settings, and logins are stored for the Windows account that is signed in. They are not copied into the installer.</p>
+
+<h2>Set up the station</h2>
+<p>Open <strong>Logbook → Settings</strong>, or press <code>Ctrl+,</code>.</p>
+<p>On <strong>Station</strong>, enter your callsign and Maidenhead grid. Name, state, country, power, radio, and antenna are optional. The grid is what produces beam headings and distance.</p>
+<p>These station details are shared by every logbook on this computer. Switching logbooks does not clear them.</p>
+
+<h2>Log a contact</h2>
+<p>Press <code>Ctrl+N</code> or choose <strong>Logbook → Add QSO</strong>.</p>
+<p>Type the callsign and press Enter. The form keeps the band, frequency, mode, and RST from the previous contact. Date and time are UTC. <strong>Now</strong> fills the current UTC date and time.</p>
+<p>A new DXCC entity, band, or mode is marked while you type. US calls can fill name, city, state, and grid from the FCC record.</p>
+
+<h2>Work with rows</h2>
+<p>Click a row to highlight it. The contact does not open.</p>
+<ul>
+  <li><strong>Ctrl+click</strong> adds or removes a contact.</li>
+  <li><strong>Shift+click</strong> highlights a range.</li>
+  <li><strong>Escape</strong> clears the highlight.</li>
+  <li><strong>Right-click</strong> a highlighted row and choose <strong>Edit</strong> to open that contact.</li>
+  <li><strong>Right-click</strong> and choose <strong>Update from QRZ</strong> to fill name, city, state, grid, country, CQ and ITU zones, and IOTA for every highlighted contact.</li>
+  <li><strong>Right-click</strong> and choose <strong>Delete</strong>, or press <strong>Delete</strong>, to remove the highlighted contacts. The logbook asks before anything is removed.</li>
+</ul>
+<p>Pairs of rows are tinted light blue. The row you highlighted is a brighter blue.</p>
+<p>Drag a column heading to move it. Drag the edge of a heading to change its width. The × on a heading hides that column. Order, width, and which columns are visible are remembered the next time the logbook opens.</p>
+
+<h2>More than one logbook</h2>
+<p>The list on the left is the logbooks on this computer. The one that is open is marked <strong>Default</strong>. New contacts, imports, and lookups go into that logbook, and that logbook opens the next time you start Signal DX Logger.</p>
+<p>Click another name to make it the default. <strong>Rename</strong> changes the name. Double-click a name to rename it in the list. Creating a logbook adds it to the list and leaves the current one open.</p>
+<p><strong>File → Databases</strong> (<code>Ctrl+L</code>) is the same list, plus backup and database tools.</p>
+
+<h2>Import and export</h2>
+<p><strong>Import</strong> reads ADIF (<code>.adi</code>, <code>.adif</code>) and ADIX (<code>.adx</code>). You can also drop a file on the window, or use <strong>File → Import ADIF or ADIX</strong> (<code>Ctrl+I</code>). Contacts already in the open logbook are skipped.</p>
+<p><strong>Export</strong> writes the open logbook. If a search, band, or mode filter is on, only the contacts you are looking at are written.</p>
+<ul>
+  <li><strong>ADIF</strong> is <code>Ctrl+E</code>.</li>
+  <li><strong>ADIX</strong> is <code>Ctrl+Shift+E</code>.</li>
+</ul>
+
+<h2>QRZ callsign lookup</h2>
+<p><strong>Logbook → QRZ</strong> is where the QRZ username and password go. That login is only for callsign lookup.</p>
+<p>Highlight one contact or a group, then use the <strong>QRZ</strong> button, <strong>Logbook → QRZ lookup</strong> (<code>Ctrl+Shift+Q</code>), or the right-click command <strong>Update from QRZ</strong>.</p>
+<p>The logbook API key on that same tab is only for sending the log to QRZ. It is not used for lookup.</p>
+
+<h2>LoTW, eQSL, Club Log, and QRZ Logbook</h2>
+<p>Each service has its own tab under <strong>Logbook</strong>. Logins stay on this computer.</p>
+<p>A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads.</p>
+<p>LoTW upload uses Trusted QSL on this PC. On the LoTW tab, <strong>Find TQSL</strong> locates <code>tqsl.exe</code>, and the station location and callsign certificate are read from the Trusted QSL folder on this computer. The private key folder is not read.</p>
+<p>LoTW download commands are listed separately: Test account, Upload unsent, Verify new uploads, Verify all uploads, Download new confirmations, and Download all confirmations. Download all uses the full LoTW history. Download new uses the last confirmation the logbook has already seen.</p>
+
+<h2>WSJT-X and other programs</h2>
+<p><strong>Logbook → Connections</strong> uses the same UDP arrangement as HRD Logbook QSO Forwarding.</p>
+<p><strong>UDP Receive</strong> listens on port <strong>2333</strong>. In WSJT-X, open File → Settings → Reporting, turn on <strong>N1MM Logger+ Broadcasts</strong>, and set the address to <code>127.0.0.1</code> and the port to <code>2333</code>. When you log a contact in WSJT-X, it is added to the open logbook.</p>
+<p><strong>UDP Send</strong> is port <strong>12060</strong> at <code>127.0.0.1</code>. Each contact you log in Signal DX Logger is forwarded there for another logging program that listens for HRD-style contact messages.</p>
+<p>The two ports have to be different. Passwords and API keys are not sent on either port.</p>
+
+<h2>Awards</h2>
+<p><strong>Awards</strong>, or <code>Ctrl+Shift+A</code>, shows DXCC and WAS. A green dot is confirmed on that band by paper QSL, LoTW, or eQSL. Amber is worked and not yet confirmed.</p>
+
+<h2>Copies of the log</h2>
+<p>A copy of each logbook is saved when you close Signal DX Logger, and again about 20 seconds after a logbook changes. The last 14 copies of each logbook are kept. Restore adds that copy as a new logbook and opens it.</p>
+<p><strong>File → Backup database</strong> writes a copy you choose. <strong>File → Restore database</strong> opens a copy as a new logbook.</p>
+<p><strong>Tools</strong> can check the database, compact it, or remove duplicate contacts. The copy with the most confirmations is the one that is kept.</p>
+</body>
+</html>

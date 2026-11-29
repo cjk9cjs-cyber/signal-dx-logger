@@ -26,6 +26,9 @@
       "electron/**/*",
       "package.json"
     ],
+    "extraResources": [
+      { "from": "HOWTO.pdf", "to": "HOWTO.pdf" }
+    ],
     "asar": true,
     "win": {
       "target": "nsis",
