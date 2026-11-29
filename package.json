@@ -1,7 +1,7 @@
 {
   "name": "signal-dx-logger",
   "private": true,
-  "version": "1.1.11",
+  "version": "1.1.12",
   "description": "Windows ham radio logbook",
   "author": "CJ",
   "type": "module",
@@ -11,7 +11,7 @@
     "start": "electron .",
     "test": "node scripts/selftest.ts",
     "build": "tsc -b && vite build",
-    "dist": "npm run build && electron-builder --win nsis",
+    "dist": "npm run build && electron-builder --win --dir && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-installer.ps1",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -34,20 +34,9 @@
     ],
     "asar": true,
     "win": {
-      "target": "nsis",
+      "target": "dir",
       "icon": "electron/icon.ico",
       "signExecutable": false
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowElevation": true,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Signal DX Logger",
-      "include": "build/installer.nsh",
-      "artifactName": "SignalDX-Logger-Setup-${version}.${ext}"
     }
   },
   "dependencies": {
