@@ -1,2 +1,2 @@
-/** Uploads are on for the finished 1.0.0 release. */
+/** Uploads are on for the finished release. */
 export const UPLOADS_ENABLED = true;

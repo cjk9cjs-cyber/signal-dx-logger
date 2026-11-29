@@ -1,7 +1,7 @@
 {
   "name": "signal-dx-logger",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Windows ham radio logbook",
   "author": "CJ",
   "type": "module",
@@ -33,7 +33,7 @@
     "win": {
       "target": "nsis",
       "icon": "electron/icon.ico",
-      "signAndEditExecutable": false
+      "signExecutable": false
     },
     "nsis": {
       "oneClick": false,
