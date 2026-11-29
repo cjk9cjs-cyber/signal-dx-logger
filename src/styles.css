@@ -159,7 +159,18 @@ body.db-resizing, body.db-resizing * { cursor: col-resize !important; user-selec
 }
 .station strong { display: block; letter-spacing: 0.08em; }
 .station span { color: var(--muted); font-family: "IBM Plex Mono", Consolas, monospace; font-size: 12px; }
-.top-actions { display: flex; gap: 8px; }
+.top-actions { display: flex; gap: 8px; align-items: center; }
+.update-badge {
+  padding: 7px 12px;
+  border: 1px solid #3FB950;
+  border-radius: 4px;
+  background: #1F5E38;
+  color: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+.update-badge:disabled { opacity: 0.45; cursor: default; }
+.update-note { color: #7DDEA0; }
 
 .ghost, .text-button, .tiny, .log-button, .danger-button {
   border: 1px solid var(--line-strong);

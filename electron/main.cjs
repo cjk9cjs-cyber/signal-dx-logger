@@ -5,7 +5,7 @@ const { closeInbound, handleInbound, startInbound } = require("./inbound.cjs");
 const { closeCurrent, flushAutoBackups, handleLogs } = require("./logs.cjs");
 const { installMenu } = require("./menu.cjs");
 const { handleService } = require("./services.cjs");
-const { handleUpdates, startUpdates } = require("./updates.cjs");
+const { checkForUpdatesOnStartup, handleUpdates, startUpdates } = require("./updates.cjs");
 
 const DEV_SERVER = "http://127.0.0.1:5173";
 if (process.platform === "win32") app.setAppUserModelId("com.signaldx.logger");
@@ -115,10 +115,17 @@ function createSplash() {
   return splash;
 }
 
+function setSplashStatus(splash, text) {
+  if (!splash || splash.isDestroyed()) return;
+  const script = `(() => { const el = document.querySelector(".status span"); if (el) el.textContent = ${JSON.stringify(String(text))}; })()`;
+  splash.webContents.executeJavaScript(script).catch(() => {});
+}
+
 function createWindow() {
   const splash = createSplash();
   let splashShownAt = 0;
   let mainReady = false;
+  let splashUpdateDone = false;
   let revealed = false;
 
   const win = new BrowserWindow({
@@ -140,7 +147,7 @@ function createWindow() {
   });
 
   function reveal() {
-    if (!mainReady || !splashShownAt || revealed || win.isDestroyed()) return;
+    if (!mainReady || !splashShownAt || !splashUpdateDone || revealed || win.isDestroyed()) return;
     const wait = Math.max(0, SPLASH_MS - (Date.now() - splashShownAt));
     setTimeout(() => {
       if (revealed || win.isDestroyed()) return;
@@ -154,7 +161,12 @@ function createWindow() {
   splash.once("ready-to-show", () => {
     splashShownAt = Date.now();
     if (!splash.isDestroyed()) splash.show();
-    reveal();
+    void checkForUpdatesOnStartup((text) => setSplashStatus(splash, text))
+      .catch(() => {})
+      .finally(() => {
+        splashUpdateDone = true;
+        reveal();
+      });
   });
   win.once("ready-to-show", () => {
     mainReady = true;

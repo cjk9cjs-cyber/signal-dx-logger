@@ -41,7 +41,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.0", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.1", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -122,7 +122,8 @@ export default function App() {
       if (!stop && status.ok) setInbound(inboundFrom(status));
     });
     void window.signalDx?.updates("get").then((status) => {
-      if (!stop && status?.ok) setUpdateInfo(status);
+      if (stop || !status?.ok) return;
+      setUpdateInfo((current) => (status.updateAvailable || status.checking || !current.updateAvailable ? status : current));
     });
     const unsubscribe = window.signalDx?.onInbound((event) => {
       if (event.kind === "status") {
@@ -131,9 +132,6 @@ export default function App() {
       }
       if (event.kind === "update") {
         setUpdateInfo(event);
-        if (event.updateAvailable && event.version && !event.downloading && event.status?.startsWith("Update ")) {
-          setToast(`Update ${event.version} is available. Open Help → About.`);
-        }
         return;
       }
       inboundQueue.current = inboundQueue.current
@@ -772,6 +770,21 @@ export default function App() {
           >
             QRZ
           </button>
+          {updateInfo.updateAvailable && updateInfo.version ? (
+            <button
+              type="button"
+              className="update-badge"
+              disabled={updateInfo.downloading}
+              title="A newer version of Signal DX Logger is available. Click to download and install."
+              onClick={() => {
+                void window.signalDx?.updates("install").then((next) => {
+                  if (next) setUpdateInfo(next);
+                });
+              }}
+            >
+              Update {updateInfo.version}
+            </button>
+          ) : null}
           <button type="button" className="ghost" onClick={() => setSettingsOpen(true)}>
             Settings
           </button>
@@ -856,7 +869,13 @@ export default function App() {
         <span>{loaded ? `${qsos.length.toLocaleString()} QSOs` : "Loading log"}</span>
         <span>{awards.dxccWorked} DXCC</span>
         <span>{awards.wasWorked}/50 WAS</span>
-        <span className="grow" />
+        <span className={updateInfo.updateAvailable ? "grow update-note" : "grow"}>
+          {updateInfo.updateAvailable
+            ? updateInfo.downloading && updateInfo.status
+              ? updateInfo.status
+              : `Update available: Signal DX Logger ${updateInfo.version} (click Update or Help → About)`
+            : ""}
+        </span>
         <span>
           {inbound.listening
             ? inbound.program

@@ -313,10 +313,16 @@ async function installUpdate() {
 function startUpdates() {
   loadConfig();
   state.currentVersion = app.getVersion();
-  if (!state.checkOnStartup) return;
-  setTimeout(() => {
-    void checkForUpdates(false);
-  }, 4000);
+}
+
+async function checkForUpdatesOnStartup(onStatus) {
+  if (!state.checkOnStartup) return snapshot();
+  if (typeof onStatus === "function") onStatus("Checking for updates...");
+  const result = await checkForUpdates(false);
+  if (typeof onStatus === "function") {
+    onStatus(state.updateAvailable ? `Update ${state.version} available` : "Starting...");
+  }
+  return result;
 }
 
 function handleUpdates(action, payload) {
@@ -355,4 +361,4 @@ function handleUpdates(action, payload) {
   return { ok: false, message: "Unknown update request." };
 }
 
-module.exports = { startUpdates, handleUpdates };
+module.exports = { startUpdates, checkForUpdatesOnStartup, handleUpdates };
