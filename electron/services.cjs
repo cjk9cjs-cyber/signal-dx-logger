@@ -1,9 +1,10 @@
 const { execFile } = require("node:child_process");
+const { readFileSync, writeFileSync } = require("node:fs");
 const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.1.7 (desktop logger)";
+const USER_AGENT = "SignalDX/1.1.8 (desktop logger)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -401,6 +402,52 @@ async function eqslInbox(body) {
 
 let clublogHold = "";
 let clublogHoldUntil = 0;
+let clublogEdge = false;
+let clublogHoldLoaded = false;
+
+function clublogHoldPath() {
+  try {
+    const { app } = require("electron");
+    return join(app.getPath("userData"), "clublog-hold.json");
+  } catch {
+    return "";
+  }
+}
+
+function loadClublogHold() {
+  const file = clublogHoldPath();
+  if (!file) return;
+  try {
+    const saved = JSON.parse(readFileSync(file, "utf8"));
+    if (saved?.edge === true && Number(saved.until) > Date.now()) {
+      clublogEdge = true;
+      clublogHoldUntil = Number(saved.until);
+    }
+  } catch {
+    /* no hold saved */
+  }
+}
+
+function saveClublogHold() {
+  const file = clublogHoldPath();
+  if (!file) return;
+  try {
+    writeFileSync(file, clublogEdge && clublogHoldUntil > Date.now() ? JSON.stringify({ edge: true, until: clublogHoldUntil }) : "{}");
+  } catch {
+    /* the request still stops */
+  }
+}
+
+function ensureClublogHold() {
+  if (clublogHoldLoaded) return;
+  clublogHoldLoaded = true;
+  loadClublogHold();
+}
+
+function edgeWaitMessage() {
+  const when = new Date(clublogHoldUntil).toLocaleString(undefined, { hour: "numeric", minute: "2-digit", month: "short", day: "numeric" });
+  return `Club Log's upload page is still refusing this computer, before it checks the email and password. The logger will not try again until ${when}. Another try starts the refusal over.`;
+}
 
 function clublogLogin(body) {
   const email = str(body.email);
@@ -414,8 +461,16 @@ function clublogKey(login) {
 }
 
 function clublogReady(login) {
+  ensureClublogHold();
   if (!login.email || !login.password) return fail("Enter the Club Log email and application password first.");
   if (!login.call) return fail("Enter the Club Log callsign.");
+  if (clublogEdge && Date.now() < clublogHoldUntil) return fail(edgeWaitMessage());
+  if (clublogEdge) {
+    clublogEdge = false;
+    clublogHold = "";
+    clublogHoldUntil = 0;
+    saveClublogHold();
+  }
   if (clublogHold && clublogHold === clublogKey(login) && Date.now() < clublogHoldUntil) {
     return fail("Club Log refused the last try. Wait before trying again, so this computer is not blocked.");
   }
@@ -430,9 +485,12 @@ function clublogEdgeBlock(text) {
 function clublogRefuse(login, text) {
   clublogHold = clublogKey(login);
   if (clublogEdgeBlock(text)) {
-    clublogHoldUntil = Date.now() + 60 * 60 * 1000;
-    return fail("Club Log blocked this computer before it checked the login. Wait about an hour, then try once. Clicking again extends the block.");
+    clublogEdge = true;
+    clublogHoldUntil = Date.now() + 24 * 60 * 60 * 1000;
+    saveClublogHold();
+    return fail(edgeWaitMessage());
   }
+  clublogEdge = false;
   clublogHoldUntil = Number.POSITIVE_INFINITY;
   return fail(text || "Club Log refused that email or password.");
 }
@@ -474,17 +532,23 @@ async function clublogRealtime(login, adif) {
     if (!adif && /adif|record/i.test(text) && !/password|login|api key/i.test(text)) {
       clublogHold = "";
       clublogHoldUntil = 0;
+      clublogEdge = false;
+      saveClublogHold();
       return { ok: true, message: "Club Log accepted the email and password." };
     }
     return clublogRefuse(login, text);
   }
   if (response.status === 200) {
     clublogHold = "";
+    clublogEdge = false;
+    saveClublogHold();
     if (!adif) return { ok: true, message: "Club Log accepted the email and password." };
     return { ok: true, message: text || "Club Log accepted the contact." };
   }
   if (response.status === 400 && !adif && !clublogAuthProblem(text)) {
     clublogHold = "";
+    clublogEdge = false;
+    saveClublogHold();
     return { ok: true, message: "Club Log accepted the email and password." };
   }
   return fail(text || `Club Log returned ${response.status}.`);
@@ -524,6 +588,8 @@ async function clublogUpload(body) {
   if (response.status === 403) return clublogRefuse(login, text);
   if (response.status === 200) {
     clublogHold = "";
+    clublogEdge = false;
+    saveClublogHold();
     return { ok: true, message: text || "Club Log accepted the upload." };
   }
   return fail(text || `Club Log returned ${response.status}.`);

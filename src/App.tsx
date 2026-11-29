@@ -41,7 +41,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.7", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.8", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -519,7 +519,7 @@ export default function App() {
       const outcome = await runOnline(action, settingsRef.current, rows);
       const message = await applyOutcome(outcome);
       if (outcome.changed.length === 0) {
-        if (!/already marked sent/i.test(message)) setToast(message);
+        if (!/already marked sent|will not try again/i.test(message)) setToast(message);
         return sent || /already marked sent/i.test(message);
       }
       sent = true;
