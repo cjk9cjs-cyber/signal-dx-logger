@@ -1,7 +1,7 @@
 {
   "name": "signal-dx-logger",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Windows ham radio logbook",
   "author": "CJ",
   "type": "module",

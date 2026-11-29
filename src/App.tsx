@@ -41,7 +41,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.1", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.2", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});

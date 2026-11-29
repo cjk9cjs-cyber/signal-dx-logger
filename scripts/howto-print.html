@@ -21,7 +21,7 @@
 <p class="sub">Windows ham radio logbook. Contacts stay on this computer.</p>
 
 <h2>Install</h2>
-<p>Run <code>SignalDX-Logger-Setup-1.1.1.exe</code>.</p>
+<p>Run <code>SignalDX-Logger-Setup-1.1.2.exe</code>.</p>
 <ul>
   <li><strong>Install for me</strong> puts the logbook in your Windows account.</li>
   <li><strong>Install for anyone who uses this computer</strong> puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.</li>
@@ -76,9 +76,9 @@
 <p>LoTW download commands are listed separately: Test account, Upload unsent, Verify new uploads, Verify all uploads, Download new confirmations, and Download all confirmations. Download all uses the full LoTW history. Download new uses the last confirmation the logbook has already seen.</p>
 
 <h2>WSJT-X and other programs</h2>
-<p><strong>Logbook → Connections</strong> uses the same UDP arrangement as HRD Logbook QSO Forwarding.</p>
+<p><strong>Logbook → Connections</strong> is where other programs on this computer exchange contacts with the open logbook.</p>
 <p><strong>UDP Receive</strong> listens on port <strong>2333</strong>. In WSJT-X, open File → Settings → Reporting, turn on <strong>N1MM Logger+ Broadcasts</strong>, and set the address to <code>127.0.0.1</code> and the port to <code>2333</code>. When you log a contact in WSJT-X, it is added to the open logbook.</p>
-<p><strong>UDP Send</strong> is port <strong>12060</strong> at <code>127.0.0.1</code>. Each contact you log in Signal DX Logger is forwarded there for another logging program that listens for HRD-style contact messages.</p>
+<p><strong>UDP Send</strong> is port <strong>12060</strong> at <code>127.0.0.1</code>. Each contact you log in Signal DX Logger is forwarded there.</p>
 <p>The two ports have to be different. Passwords and API keys are not sent on either port.</p>
 
 <h2>Awards</h2>

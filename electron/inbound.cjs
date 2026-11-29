@@ -57,7 +57,7 @@ function loadConfig() {
     if (validPort(httpPort)) state.httpPort = httpPort;
     if (typeof parsed.sendAddress === "string") state.sendAddress = addressOf(parsed.sendAddress);
   } catch {
-    /* first run uses the HRD Logbook ports */
+    /* first run uses UDP send 12060 and UDP receive 2333 */
   }
   state.udpPort = state.receivePort;
   state.enabled = state.receiveEnabled || state.sendEnabled;

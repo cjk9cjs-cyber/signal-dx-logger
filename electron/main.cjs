@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, nativeImage } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage } = require("electron");
 const { readFileSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
 const { closeInbound, handleInbound, startInbound } = require("./inbound.cjs");
@@ -171,6 +171,26 @@ function createWindow() {
   win.once("ready-to-show", () => {
     mainReady = true;
     reveal();
+  });
+
+  win.webContents.on("context-menu", (_event, params) => {
+    const flags = params.editFlags || {};
+    const template = params.isEditable
+      ? [
+          { role: "undo", enabled: flags.canUndo },
+          { role: "redo", enabled: flags.canRedo },
+          { type: "separator" },
+          { role: "cut", enabled: flags.canCut },
+          { role: "copy", enabled: flags.canCopy },
+          { role: "paste", enabled: flags.canPaste },
+          { type: "separator" },
+          { role: "selectAll", enabled: flags.canSelectAll },
+        ]
+      : params.selectionText
+        ? [{ role: "copy", enabled: flags.canCopy }]
+        : [];
+    if (template.length === 0) return;
+    Menu.buildFromTemplate(template).popup({ window: win });
   });
 
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));

@@ -208,7 +208,7 @@ export function SettingsDialog({
 
         {tab === "lotw" ? (
           <ServicePanel
-            copy="Uploads are off while Signal DX Logger is in development. Nothing is sent to LoTW, eQSL, Club Log, or QRZ. Downloads still use your LoTW website login."
+            copy="Uploads use Trusted QSL on this computer. Downloads use your LoTW website login."
             unsent={unsent.lotw}
             busy={busy}
             result={result}
@@ -236,7 +236,7 @@ export function SettingsDialog({
                       checked={settings.lotw.uploadMode !== "auto"}
                       onChange={() => patch({ lotw: { ...settings.lotw, uploadMode: "manual" } })}
                     />
-                    Upload to LoTW manually. This choice is saved. Nothing is uploaded during development.
+                    Upload to LoTW manually. Signal DX Logger asks before closing if contacts are not marked sent.
                   </label>
                   <label className="check-line">
                     <input
@@ -245,7 +245,7 @@ export function SettingsDialog({
                       checked={settings.lotw.uploadMode === "auto"}
                       onChange={() => patch({ lotw: { ...settings.lotw, uploadMode: "auto" } })}
                     />
-                    Upload to LoTW automatically. This choice is saved. Nothing is uploaded during development.
+                    Upload to LoTW automatically after a contact is logged.
                   </label>
                 </fieldset>
               </>
@@ -259,7 +259,7 @@ export function SettingsDialog({
 
         {tab === "eqsl" ? (
           <ServicePanel
-            copy="Uploads are off while Signal DX Logger is in development. Nothing is sent to eQSL. Download inbox marks cards other stations have posted for you."
+            copy="A logged contact can be sent to eQSL. Download inbox marks cards other stations have posted for you."
             unsent={unsent.eqsl}
             busy={busy}
             result={result}
@@ -291,7 +291,7 @@ export function SettingsDialog({
 
         {tab === "clublog" ? (
           <ServicePanel
-            copy="Uploads are off while Signal DX Logger is in development. Nothing is sent to Club Log. Club Log uses an API token from Club Log Settings, then API. Signal DX does not ask for your Club Log password."
+            copy="A logged contact can be sent to Club Log. Club Log uses an API token from Club Log Settings, then API. Signal DX does not ask for your Club Log password."
             unsent={unsent.clublog}
             busy={busy}
             result={result}
@@ -318,7 +318,7 @@ export function SettingsDialog({
 
         {tab === "qrz" ? (
           <ServicePanel
-            copy="Callsign lookup uses your QRZ username and password and fills name, city, state, grid, country, zones, and IOTA. Uploads are off while Signal DX Logger is in development. The logbook API key is only for uploads."
+            copy="Callsign lookup uses your QRZ username and password and fills name, city, state, grid, country, zones, and IOTA. The logbook API key is used when a contact is sent to QRZ."
             unsent={unsent.qrz}
             busy={busy}
             result={result}
@@ -580,7 +580,7 @@ function ConnectPanel({
   return (
     <>
       <p className="plain">
-        These are the HRD Logbook QSO Forwarding ports. UDP send is 12060. UDP receive is 2333. A contact that omits power, radio, antenna, operator, or your grid uses the Station tab.
+        UDP send is 12060. UDP receive is 2333. A contact that omits power, radio, antenna, operator, or your grid uses the Station tab.
       </p>
       <h3 className="connect-heading">UDP Send</h3>
       <div className="settings-grid">
