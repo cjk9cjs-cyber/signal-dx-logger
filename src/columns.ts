@@ -185,10 +185,14 @@ function savedLayout(): unknown {
 
 export function loadLayout(): { ids: ColumnId[]; widths: ColumnWidths } {
   try {
-    const raw = savedLayout() as { v?: unknown; ids?: unknown; widths?: unknown } | null;
-    if (raw && typeof raw === "object" && !Array.isArray(raw) && raw.v === LAYOUT_VERSION) {
-      const ids = knownIds(raw.ids);
-      return { ids: ids.length > 0 ? ids : [...DEFAULT_COLUMNS], widths: knownWidths(raw.widths) };
+    const raw = savedLayout();
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      const saved = raw as { v?: unknown; ids?: unknown; widths?: unknown };
+      const ids = knownIds(saved.ids);
+      const base = ids.length > 0 ? ids : [...DEFAULT_COLUMNS];
+      const widths = knownWidths(saved.widths);
+      if (saved.v === LAYOUT_VERSION) return { ids: base, widths };
+      return { ids: withFlagColumn(withContactColumns(base)), widths };
     }
     const previous = knownIds(raw);
     return { ids: withFlagColumn(withContactColumns(previous.length > 0 ? previous : [...DEFAULT_COLUMNS])), widths: {} };

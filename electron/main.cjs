@@ -107,7 +107,8 @@ function writeColumns(layout) {
     }
   }
   if (ids.length === 0) return false;
-  writeFileSync(columnsFile(), JSON.stringify({ v: 3, ids, widths }));
+  const version = Number.isInteger(layout.v) ? layout.v : 4;
+  writeFileSync(columnsFile(), JSON.stringify({ v: version, ids, widths }));
   return true;
 }
 
