@@ -6,6 +6,7 @@ import { emptyForm, formFromQso, qsoFromForm, reduceForm } from "../src/formLogi
 import { applyEqslInbox, applyLotwConfirmations, applyLotwUploads } from "../src/services/match.ts";
 import type { Qso } from "../src/types.ts";
 import { distanceKm, gridToLatLon } from "../src/grid.ts";
+import { placeRemoteQso } from "../src/inboundLog.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 
 const seen = new Map<string, string>();
@@ -207,5 +208,13 @@ const inbox = applyEqslInbox(
 );
 assert.equal(inbox.changed[0]?.eqslRcvd, "Y");
 assert.equal(inbox.changed[0]?.eqslSent, "Y");
+
+const logged = sample({ name: "Hiram Percy Maxim", qth: "Newington", grid: "FN31pr" });
+const followUp = placeRemoteQso([logged], sample({ id: "again", name: "", qth: "", grid: "" }), true);
+assert.equal(followUp.added, false);
+assert.equal(followUp.saved?.name, "Hiram Percy Maxim");
+assert.equal(followUp.saved?.qth, "Newington");
+assert.equal(followUp.saved?.grid, "FN31pr");
+assert.equal(followUp.saved?.id, "local");
 
 console.log(`ok ${allEntities().length} entities, ${cases.length} callsigns`);

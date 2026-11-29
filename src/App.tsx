@@ -41,7 +41,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.6", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.7", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -148,7 +148,7 @@ export default function App() {
             changed = true;
             liveQsos.current = placed.qsos;
             setQsos(sortQsos(placed.qsos));
-            const stored = placed.added ? await withQrzName(placed.saved) : placed.saved;
+            const stored = await withQrzName(placed.saved);
             await saveQso(stored);
             if (stored !== placed.saved) {
               liveQsos.current = liveQsos.current.map((item) => (item.id === stored.id ? stored : item));
@@ -300,6 +300,10 @@ export default function App() {
       password: account.password,
       calls: [call],
     });
+    if (!result.ok) {
+      if (result.message) setToast(result.message);
+      return qso;
+    }
     const info = (result.records ?? []).find((record) => record.call.toUpperCase() === call);
     if (!info?.name.trim()) return qso;
     return fillEmptyQrz(qso, info) ?? qso;

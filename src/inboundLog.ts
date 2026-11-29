@@ -43,6 +43,18 @@ function kept(existing: QslFlag, incoming: QslFlag): QslFlag {
   return existing === "Y" || incoming === "Y" ? "Y" : "N";
 }
 
+function keepFilled(saved: Qso, existing: Qso): void {
+  const text = (value: string | null | undefined) => (value ?? "").trim();
+  const fields = ["name", "qth", "state", "grid", "country", "continent", "iota", "comment", "txPower", "myRig", "antenna", "operator", "myGrid", "rstSent", "rstRcvd", "band", "mode", "timeOff"] as const;
+  for (const field of fields) {
+    if (!text(saved[field]) && text(existing[field])) saved[field] = existing[field];
+  }
+  if (saved.freq == null && existing.freq != null) saved.freq = existing.freq;
+  if (saved.dxcc == null && existing.dxcc != null) saved.dxcc = existing.dxcc;
+  if (saved.cqZone == null && existing.cqZone != null) saved.cqZone = existing.cqZone;
+  if (saved.ituZone == null && existing.ituZone != null) saved.ituZone = existing.ituZone;
+}
+
 export function qsoFromRemote(remote: RemoteQso, settings: Settings, now = Date.now()): Qso | null {
   const call = remote.call.trim().toUpperCase();
   if (!call || !/^\d{4}-\d{2}-\d{2}$/.test(remote.date) || !/^\d{2}:\d{2}$/.test(remote.timeOn)) return null;
@@ -108,5 +120,6 @@ export function placeRemoteQso(current: Qso[], incoming: Qso, replace: boolean):
     clublogSent: kept(existing.clublogSent, incoming.clublogSent),
     qrzSent: kept(existing.qrzSent, incoming.qrzSent),
   };
+  keepFilled(saved, existing);
   return { qsos: current.map((qso) => (qso.id === existing.id ? saved : qso)), saved, added: false };
 }
