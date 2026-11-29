@@ -1,0 +1,200 @@
+import { adifHeaderFields, exportAdif, parseAdif } from "../adif.ts";
+import type { LotwSettings, Qso, Settings } from "../types.ts";
+import { postService } from "./client.ts";
+import { applyEqslInbox, applyLotwConfirmations, applyLotwUploads } from "./match.ts";
+import { UPLOADS_ENABLED } from "../release.ts";
+
+const BATCH = 500;
+
+export type ServiceAction =
+  | { service: "lotw"; action: "test" | "upload" | "confirm" | "verify"; full?: boolean }
+  | { service: "eqsl"; action: "test" | "upload" | "inbox" }
+  | { service: "clublog"; action: "test" | "upload" }
+  | { service: "qrz"; action: "test" | "upload" };
+
+export type ServiceOutcome = {
+  message: string;
+  changed: Qso[];
+  lotw?: Partial<LotwSettings>;
+};
+
+function ready(qso: Qso): boolean {
+  return Boolean(qso.call && qso.date && qso.timeOn && qso.band && qso.mode);
+}
+
+function pending(qsos: Qso[], flag: "lotwSent" | "eqslSent" | "clublogSent" | "qrzSent"): Qso[] {
+  return qsos.filter((qso) => qso[flag] !== "Y" && ready(qso));
+}
+
+function stationCall(settings: Settings): string {
+  return settings.myCall.trim().toUpperCase();
+}
+
+function markSent(qsos: Qso[], ids: string[], flag: "lotwSent" | "eqslSent" | "clublogSent" | "qrzSent"): Qso[] {
+  const wanted = new Set(ids);
+  const now = Date.now();
+  return qsos
+    .filter((qso) => wanted.has(qso.id) && qso[flag] !== "Y")
+    .map((qso) => ({ ...qso, [flag]: "Y" as const, updatedAt: now }));
+}
+
+function tail(message: string, left: number): string {
+  return left > 0 ? `${message} ${left.toLocaleString()} more are still unsent.` : message;
+}
+
+export async function runOnline(action: ServiceAction, settings: Settings, qsos: Qso[]): Promise<ServiceOutcome> {
+  if (action.action === "upload" && !UPLOADS_ENABLED) {
+    return { message: "Uploads are off while Signal DX Logger is in development. Nothing was sent.", changed: [] };
+  }
+  if (action.service === "lotw") return runLotw(action, settings, qsos);
+  if (action.service === "eqsl") return runEqsl(action, settings, qsos);
+  if (action.service === "clublog") return runClublog(action, settings, qsos);
+  return runQrz(action, settings, qsos);
+}
+
+async function runLotw(
+  action: Extract<ServiceAction, { service: "lotw" }>,
+  settings: Settings,
+  qsos: Qso[],
+): Promise<ServiceOutcome> {
+  const lotw = settings.lotw;
+  const call = lotw.ownCall.trim().toUpperCase() || stationCall(settings);
+  if (action.action === "upload") {
+    if (!call) return { message: "Set your callsign on the Station tab before uploading to LoTW.", changed: [] };
+    const waiting = pending(qsos, "lotwSent");
+    if (waiting.length === 0) return { message: "Every complete QSO is already marked sent to LoTW.", changed: [] };
+    const batch = waiting.slice(0, BATCH);
+    const result = await postService("/api/services/lotw/upload", {
+      adif: exportAdif(batch, { stationCall: call }),
+      location: lotw.tqslLocation,
+      certificate: lotw.tqslCall,
+      tqslPath: lotw.tqslPath,
+      password: lotw.tqslPassword,
+    });
+    if (!result.ok) return { message: result.message, changed: [] };
+    return { message: tail(result.message, waiting.length - batch.length), changed: markSent(batch, batch.map((qso) => qso.id), "lotwSent") };
+  }
+
+  if (!lotw.username.trim() || !lotw.password) {
+    return { message: "Enter the LoTW username and password first.", changed: [] };
+  }
+  const mode = action.action === "test" ? "test" : action.action === "verify" ? "verify" : "confirm";
+  const since = action.full ? "" : mode === "verify" ? lotw.lastQsoRx : lotw.lastQsl;
+  const result = await postService("/api/services/lotw/download", {
+    username: lotw.username.trim(),
+    password: lotw.password,
+    ownCall: call,
+    mode,
+    since,
+  });
+  if (!result.ok) return { message: result.message, changed: [] };
+  if (mode === "test") return { message: result.message, changed: [] };
+
+  const remote = parseAdif(result.adif ?? "");
+  const header = adifHeaderFields(result.adif ?? "");
+  const applied = mode === "verify" ? applyLotwUploads(qsos, remote) : applyLotwConfirmations(qsos, remote);
+  const cursor = mode === "verify" ? header.APP_LOTW_LASTQSORX : header.APP_LOTW_LASTQSL;
+  const lotwPatch: Partial<LotwSettings> | undefined = cursor
+    ? mode === "verify"
+      ? { lastQsoRx: cursor }
+      : { lastQsl: cursor }
+    : undefined;
+  const noun = mode === "verify" ? "accepted QSOs" : "confirmations";
+  const verb = mode === "verify" ? "marked uploaded" : "updated";
+  return {
+    message: `LoTW accepted the login. ${remote.length.toLocaleString()} ${noun} downloaded, ${applied.matched.toLocaleString()} matched this log, ${applied.changed.length.toLocaleString()} ${verb}.`,
+    changed: applied.changed,
+    lotw: lotwPatch,
+  };
+}
+
+async function runEqsl(
+  action: Extract<ServiceAction, { service: "eqsl" }>,
+  settings: Settings,
+  qsos: Qso[],
+): Promise<ServiceOutcome> {
+  const eqsl = settings.eqsl;
+  if (!eqsl.username.trim() || !eqsl.password) {
+    return { message: "Enter the eQSL username and password first.", changed: [] };
+  }
+  const call = stationCall(settings) || eqsl.username.trim().toUpperCase();
+  if (action.action === "upload") {
+    const waiting = pending(qsos, "eqslSent");
+    if (waiting.length === 0) return { message: "Every complete QSO is already marked sent to eQSL.", changed: [] };
+    const batch = waiting.slice(0, BATCH);
+    const result = await postService("/api/services/eqsl/upload", {
+      username: eqsl.username.trim(),
+      password: eqsl.password,
+      adif: exportAdif(batch, { stationCall: call, qthNickname: eqsl.qthNickname.trim() }),
+    });
+    if (!result.ok) return { message: result.message, changed: [] };
+    return { message: tail(result.message, waiting.length - batch.length), changed: markSent(batch, batch.map((qso) => qso.id), "eqslSent") };
+  }
+
+  const result = await postService("/api/services/eqsl/inbox", {
+    username: eqsl.username.trim(),
+    password: eqsl.password,
+    nickname: eqsl.qthNickname.trim(),
+    mode: action.action === "test" ? "test" : "inbox",
+  });
+  if (!result.ok || action.action === "test") return { message: result.message, changed: [] };
+  const remote = parseAdif(result.adif ?? "");
+  const applied = applyEqslInbox(qsos, remote);
+  return {
+    message: `eQSL accepted the login. ${remote.length.toLocaleString()} inbox cards downloaded, ${applied.matched.toLocaleString()} matched this log, ${applied.changed.length.toLocaleString()} marked received.`,
+    changed: applied.changed,
+  };
+}
+
+async function runClublog(
+  action: Extract<ServiceAction, { service: "clublog" }>,
+  settings: Settings,
+  qsos: Qso[],
+): Promise<ServiceOutcome> {
+  const clublog = settings.clublog;
+  if (!clublog.token.trim()) {
+    return { message: "Paste a Club Log API token. Create one in Club Log under Settings, then API. Your Club Log password stays there.", changed: [] };
+  }
+  if (action.action === "test") {
+    const result = await postService("/api/services/clublog/test", { token: clublog.token.trim() });
+    return { message: result.message, changed: [] };
+  }
+  const call = clublog.callsign.trim().toUpperCase() || stationCall(settings);
+  if (!call) return { message: "Enter the Club Log callsign, or set your callsign on the Station tab.", changed: [] };
+  const waiting = pending(qsos, "clublogSent");
+  if (waiting.length === 0) return { message: "Every complete QSO is already marked sent to Club Log.", changed: [] };
+  const batch = waiting.slice(0, BATCH);
+  const result = await postService("/api/services/clublog/upload", {
+    token: clublog.token.trim(),
+    callsign: call,
+    adif: exportAdif(batch, { stationCall: call }),
+  });
+  if (!result.ok) return { message: result.message, changed: [] };
+  return { message: tail(result.message, waiting.length - batch.length), changed: markSent(batch, batch.map((qso) => qso.id), "clublogSent") };
+}
+
+async function runQrz(
+  action: Extract<ServiceAction, { service: "qrz" }>,
+  settings: Settings,
+  qsos: Qso[],
+): Promise<ServiceOutcome> {
+  const qrz = settings.qrz;
+  if (!qrz.apiKey.trim()) {
+    return { message: "Paste the QRZ Logbook API key from QRZ.com, under Settings, then Logbook.", changed: [] };
+  }
+  if (action.action === "test") {
+    const result = await postService("/api/services/qrz/test", { apiKey: qrz.apiKey.trim() });
+    return { message: result.message, changed: [] };
+  }
+  const call = qrz.stationCall.trim().toUpperCase() || stationCall(settings);
+  if (!call) return { message: "Enter the QRZ station callsign, or set your callsign on the Station tab.", changed: [] };
+  const waiting = pending(qsos, "qrzSent");
+  if (waiting.length === 0) return { message: "Every complete QSO is already marked sent to QRZ.", changed: [] };
+  const batch = waiting.slice(0, BATCH);
+  const result = await postService("/api/services/qrz/upload", {
+    apiKey: qrz.apiKey.trim(),
+    records: batch.map((qso) => ({ id: qso.id, adif: exportAdif([qso], { stationCall: call }) })),
+  });
+  const changed = markSent(batch, result.sentIds ?? [], "qrzSent");
+  return { message: tail(result.message, waiting.length - batch.length), changed };
+}

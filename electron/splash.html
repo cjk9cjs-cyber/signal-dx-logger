@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Signal DX Logger</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #0B1220;
+      color: #E7EEF8;
+      font-family: "Segoe UI", sans-serif;
+      user-select: none;
+    }
+    body {
+      box-sizing: border-box;
+      border: 1px solid #2A3A55;
+      display: flex;
+      flex-direction: column;
+      padding: 28px;
+    }
+    .mid {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    img {
+      width: 96px;
+      height: 96px;
+      border-radius: 16px;
+      border: 1px solid #2A3A55;
+    }
+    h1 {
+      margin: 14px 0 0;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+    .sub {
+      margin-top: 2px;
+      color: #8FA3BF;
+      font-size: 13px;
+      text-align: center;
+    }
+    .by {
+      margin-top: 6px;
+      color: #3FC0E0;
+      font-size: 12px;
+    }
+    .bar {
+      height: 3px;
+      background: #182338;
+      overflow: hidden;
+    }
+    .bar span {
+      display: block;
+      height: 100%;
+      width: 35%;
+      background: #3FC0E0;
+      animation: slide 1.1s ease-in-out infinite;
+    }
+    @keyframes slide {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(340%); }
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      color: #8FA3BF;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="mid">
+    <img src="splash-logo.svg" alt="">
+    <h1>SIGNAL DX</h1>
+    <div class="sub">Logbook</div>
+    <div class="by">By K9CJS</div>
+  </div>
+  <div>
+    <div class="bar" aria-hidden="true"><span></span></div>
+    <div class="status">
+      <span>Starting...</span>
+      <span id="version"></span>
+    </div>
+  </div>
+  <script>
+    const version = new URLSearchParams(location.search).get("v") || "";
+    document.getElementById("version").textContent = version ? "v" + version : "";
+  </script>
+</body>
+</html>
