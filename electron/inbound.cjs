@@ -1,8 +1,10 @@
 const { app, BrowserWindow } = require("electron");
 const dgram = require("node:dgram");
 const http = require("node:http");
+const { execFile } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const { readFileSync, writeFileSync } = require("node:fs");
+const { networkInterfaces } = require("node:os");
 const path = require("node:path");
 const { publicStation } = require("./logs.cjs");
 const { parsePacket } = require("./wsjtx.cjs");
@@ -453,6 +455,52 @@ function senderSocket() {
   return sender;
 }
 
+function thisComputer(address) {
+  const text = address.toLowerCase();
+  if (text === "127.0.0.1" || text === "localhost" || text === "::1" || text === "0.0.0.0") return true;
+  for (const list of Object.values(networkInterfaces())) {
+    for (const item of list || []) {
+      if (item.address.toLowerCase() === text) return true;
+    }
+  }
+  return false;
+}
+
+function udpPortOpen(port) {
+  return new Promise((resolve) => {
+    execFile("netstat", ["-an", "-p", "udp"], { windowsHide: true, timeout: 5000 }, (error, stdout) => {
+      if (error) {
+        resolve(null);
+        return;
+      }
+      const end = `:${port}`;
+      resolve(stdout.split(/\r?\n/).some((line) => {
+        const parts = line.trim().split(/\s+/);
+        return parts[0] === "UDP" && (parts[1] || "").endsWith(end);
+      }));
+    });
+  });
+}
+
+async function testSend(body) {
+  const port = Number(body.sendPort);
+  const address = addressOf(body.sendAddress || state.sendAddress);
+  if (!validPort(port)) return { ok: false, message: "Use a send port from 1024 to 65535." };
+  if (port === state.receivePort || port === state.httpPort) {
+    return { ok: false, message: "That port belongs to this logbook. The other logbook needs its own UDP port." };
+  }
+  if (!thisComputer(address)) {
+    return {
+      ok: true,
+      message: `UDP cannot confirm a logbook on ${address}. Set that computer to receive UDP on port ${port}.`,
+    };
+  }
+  const open = await udpPortOpen(port);
+  if (open === null) return { ok: false, message: "Could not check that UDP port." };
+  if (!open) return { ok: false, message: `Nothing on this computer is listening on UDP port ${port}.` };
+  return { ok: true, message: `A program on this computer is listening on UDP port ${port}.` };
+}
+
 function forwardQso(qso) {
   if (!state.sendEnabled || !qso || typeof qso !== "object") return { ok: true };
   try {
@@ -512,6 +560,10 @@ function handleInbound(action, payload) {
     return forwardQso(body.qso);
   }
   if (action === "get") return snapshot();
+  if (action === "test") {
+    const body = payload && typeof payload === "object" ? payload : {};
+    return testSend(body);
+  }
   if (action !== "set") return { ok: false, message: "Unknown connection request." };
   const body = payload && typeof payload === "object" ? payload : {};
   const receivePort = Number(body.receivePort ?? body.udpPort ?? body.port);

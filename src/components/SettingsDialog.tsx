@@ -554,6 +554,7 @@ function ConnectPanel({
   const [sendAddress, setSendAddress] = useState(inbound.sendAddress);
   const [httpPort, setHttpPort] = useState(String(inbound.httpPort));
   const [note, setNote] = useState("");
+  const [testing, setTesting] = useState(false);
   const status = inbound.error
     ? inbound.error
     : !inbound.receiveEnabled
@@ -581,6 +582,19 @@ function ConnectPanel({
     setNote(message);
   }
 
+  async function testConnection() {
+    setTesting(true);
+    try {
+      const result = await window.signalDx?.inbound("test", {
+        sendAddress: sendAddress.trim() || "127.0.0.1",
+        sendPort: Number(sendPort),
+      });
+      setNote(result?.message || "Could not test that connection.");
+    } finally {
+      setTesting(false);
+    }
+  }
+
   return (
     <>
       <p className="plain">
@@ -605,6 +619,9 @@ function ConnectPanel({
             onBlur={() => void apply()}
           />
         </label>
+        <div className="wide service-actions">
+          <button type="button" className="ghost" disabled={testing} onClick={() => void testConnection()}>Test connection</button>
+        </div>
       </div>
       <h3 className="connect-heading">UDP Receive</h3>
       <div className="settings-grid">

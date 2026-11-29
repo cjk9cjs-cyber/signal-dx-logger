@@ -723,6 +723,7 @@ body.column-resizing, body.column-resizing * { cursor: col-resize !important; us
 }
 .dialog-copy { padding: 0 12px; text-transform: none; letter-spacing: 0; font-size: 13px; }
 .settings-grid { grid-template-columns: 1fr 1fr; padding: 0 12px; }
+.settings-grid .service-actions { padding: 4px 0 0; }
 .settings-grid .wide { grid-column: span 2; }
 .database-tools { margin: 4px 12px 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .database-tools strong { display: block; }
