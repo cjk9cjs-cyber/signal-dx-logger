@@ -3,7 +3,7 @@ const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises")
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.1.3 (desktop logger)";
+const USER_AGENT = "SignalDX/1.1.4 (desktop logger)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -400,6 +400,7 @@ async function eqslInbox(body) {
 }
 
 let clublogHold = "";
+let clublogHoldUntil = 0;
 
 function clublogLogin(body) {
   const email = str(body.email);
@@ -415,10 +416,25 @@ function clublogKey(login) {
 function clublogReady(login) {
   if (!login.email || !login.password) return fail("Enter the Club Log email and application password first.");
   if (!login.call) return fail("Enter the Club Log callsign.");
-  if (clublogHold && clublogHold === clublogKey(login)) {
-    return fail("Club Log refused that email or password. Change them before trying again, so this computer is not blocked.");
+  if (clublogHold && clublogHold === clublogKey(login) && Date.now() < clublogHoldUntil) {
+    return fail("Club Log refused the last try. Wait before trying again, so this computer is not blocked.");
   }
+  if (Date.now() >= clublogHoldUntil) clublogHold = "";
   return null;
+}
+
+function clublogEdgeBlock(text) {
+  return /nginx/i.test(text) && /forbidden/i.test(text);
+}
+
+function clublogRefuse(login, text) {
+  clublogHold = clublogKey(login);
+  if (clublogEdgeBlock(text)) {
+    clublogHoldUntil = Date.now() + 60 * 60 * 1000;
+    return fail("Club Log blocked this computer before it checked the login. Wait about an hour, then try once. Clicking again extends the block.");
+  }
+  clublogHoldUntil = Number.POSITIVE_INFINITY;
+  return fail(text || "Club Log refused that email or password.");
 }
 
 function oneAdifRecord(adif) {
@@ -440,7 +456,7 @@ async function clublogRealtime(login, adif) {
   form.set("email", login.email);
   form.set("password", login.password);
   form.set("callsign", login.call);
-  form.set("api", "SignalDX");
+  form.set("api", "1");
   if (adif) form.set("adif", adif);
   let response;
   try {
@@ -457,10 +473,10 @@ async function clublogRealtime(login, adif) {
   if (response.status === 403) {
     if (!adif && /adif|record/i.test(text) && !/password|login|api key/i.test(text)) {
       clublogHold = "";
+      clublogHoldUntil = 0;
       return { ok: true, message: "Club Log accepted the email and password." };
     }
-    if (clublogAuthProblem(text) || !text) clublogHold = clublogKey(login);
-    return fail(text || "Club Log refused that email or password.");
+    return clublogRefuse(login, text);
   }
   if (response.status === 200) {
     clublogHold = "";
@@ -491,7 +507,7 @@ async function clublogUpload(body) {
   form.append("email", login.email);
   form.append("password", login.password);
   form.append("callsign", login.call);
-  form.append("api", "SignalDX");
+  form.append("api", "1");
   form.append("file", new Blob([adif], { type: "text/plain" }), "signal-dx.adi");
   let response;
   try {
@@ -505,10 +521,7 @@ async function clublogUpload(body) {
     return fail("Could not reach Club Log.");
   }
   const text = clip(await response.text(), [login.password, login.email]);
-  if (response.status === 403) {
-    if (clublogAuthProblem(text) || !text) clublogHold = clublogKey(login);
-    return fail(text || "Club Log refused that email or password.");
-  }
+  if (response.status === 403) return clublogRefuse(login, text);
   if (response.status === 200) {
     clublogHold = "";
     return { ok: true, message: text || "Club Log accepted the upload." };
