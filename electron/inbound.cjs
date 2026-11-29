@@ -20,7 +20,7 @@ let state = {
   receivePort: 2333,
   sendEnabled: true,
   sendAddress: HOST,
-  sendPort: 12060,
+  sendPort: 2331,
   udpPort: 2333,
   httpPort: 7701,
   udpListening: false,
@@ -59,7 +59,7 @@ function loadConfig() {
     if (validPort(httpPort)) state.httpPort = httpPort;
     if (typeof parsed.sendAddress === "string") state.sendAddress = addressOf(parsed.sendAddress);
   } catch {
-    /* first run uses UDP send 12060 and UDP receive 2333 */
+    /* first run uses UDP send 2331 and UDP receive 2333 */
   }
   state.udpPort = state.receivePort;
   state.enabled = state.receiveEnabled || state.sendEnabled;

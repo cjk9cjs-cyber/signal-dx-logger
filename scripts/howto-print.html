@@ -21,7 +21,7 @@
 <p class="sub">Windows ham radio logbook. Contacts stay on this computer.</p>
 
 <h2>Install</h2>
-<p>Run <code>SignalDX-Logger-Setup-1.1.5.exe</code>.</p>
+<p>Run <code>SignalDX-Logger-Setup-1.1.6.exe</code>.</p>
 <ul>
   <li><strong>Install for me</strong> puts the logbook in your Windows account.</li>
   <li><strong>Install for anyone who uses this computer</strong> puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.</li>
@@ -78,7 +78,7 @@
 <h2>WSJT-X and other programs</h2>
 <p><strong>Logbook → Connections</strong> is where other programs on this computer exchange contacts with the open logbook.</p>
 <p><strong>UDP Receive</strong> listens on port <strong>2333</strong>. In WSJT-X, open File → Settings → Reporting, turn on <strong>N1MM Logger+ Broadcasts</strong>, and set the address to <code>127.0.0.1</code> and the port to <code>2333</code>. When you log a contact in WSJT-X, it is added to the open logbook.</p>
-<p><strong>UDP Send</strong> is port <strong>12060</strong> at <code>127.0.0.1</code>. Each contact you log in Signal DX Logger is forwarded there.</p>
+<p><strong>UDP Send</strong> is port <strong>2331</strong> at <code>127.0.0.1</code>. Each contact you log in Signal DX Logger is forwarded there.</p>
 <p>The two ports have to be different. Passwords and API keys are not sent on either port.</p>
 
 <h2>Awards</h2>

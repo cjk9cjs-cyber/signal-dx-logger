@@ -13,7 +13,7 @@ import { chooseBackupFolder, clearQsos, createLog, databaseTool, deleteQso, dele
 import { placeRemoteQso, qsoFromRemote, qsosFromAdif } from "./inboundLog.ts";
 import type { InboundStatus, UpdateStatus } from "./services/client.ts";
 import { postService } from "./services/client.ts";
-import { applyQrzRecord } from "./qrzFill.ts";
+import { applyQrzRecord, fillEmptyQrz } from "./qrzFill.ts";
 import { allEntities, callookTarget, operatorCall } from "./dxcc.ts";
 import { applyFcc, emptyForm, formFromQso, qsoFromForm, reduceForm } from "./formLogic.ts";
 import { DEFAULT_SETTINGS } from "./settings.ts";
@@ -41,7 +41,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.5", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.6", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -57,7 +57,7 @@ export default function App() {
     receivePort: 2333,
     sendEnabled: true,
     sendAddress: "127.0.0.1",
-    sendPort: 12060,
+    sendPort: 2331,
     port: 2333,
     udpPort: 2333,
     httpPort: 7701,
@@ -148,10 +148,15 @@ export default function App() {
             changed = true;
             liveQsos.current = placed.qsos;
             setQsos(sortQsos(placed.qsos));
-            await saveQso(placed.saved);
+            const stored = placed.added ? await withQrzName(placed.saved) : placed.saved;
+            await saveQso(stored);
+            if (stored !== placed.saved) {
+              liveQsos.current = liveQsos.current.map((item) => (item.id === stored.id ? stored : item));
+              setQsos(sortQsos(liveQsos.current));
+            }
             if (placed.added) {
-              added = placed.saved.call;
-              schedulePush.current([placed.saved.id]);
+              added = stored.call;
+              schedulePush.current([stored.id]);
             }
           }
           const message = added
@@ -284,9 +289,25 @@ export default function App() {
     }
   }
 
+  async function withQrzName(qso: Qso): Promise<Qso> {
+    if (qso.name.trim()) return qso;
+    const call = operatorCall(qso.call);
+    if (!call) return qso;
+    const account = settingsRef.current.qrz;
+    if (!account.username.trim() || !account.password) return qso;
+    const result = await postService("/api/services/qrz/lookup", {
+      username: account.username.trim(),
+      password: account.password,
+      calls: [call],
+    });
+    const info = (result.records ?? []).find((record) => record.call.toUpperCase() === call);
+    if (!info?.name.trim()) return qso;
+    return fillEmptyQrz(qso, info) ?? qso;
+  }
+
   async function logCurrent() {
     if (!loaded || form.call.trim().length < 3) return;
-    const qso = qsoFromForm(form, editing ?? undefined);
+    const qso = await withQrzName(qsoFromForm(form, editing ?? undefined));
     try {
       await saveQso(qso);
     } catch {
@@ -1057,7 +1078,7 @@ function inboundFrom(status: InboundStatus) {
     receivePort,
     sendEnabled: status.sendEnabled !== false,
     sendAddress: status.sendAddress || "127.0.0.1",
-    sendPort: status.sendPort ?? 12060,
+    sendPort: status.sendPort ?? 2331,
     port: receivePort,
     udpPort: receivePort,
     httpPort,

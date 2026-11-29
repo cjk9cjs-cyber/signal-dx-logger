@@ -598,7 +598,7 @@ function ConnectPanel({
   return (
     <>
       <p className="plain">
-        UDP send is 12060. UDP receive is 2333. A contact that omits power, radio, antenna, operator, or your grid uses the Station tab.
+        UDP send is 2331. UDP receive is 2333. A contact that omits power, radio, antenna, operator, or your grid uses the Station tab.
       </p>
       <h3 className="connect-heading">UDP Send</h3>
       <div className="settings-grid">

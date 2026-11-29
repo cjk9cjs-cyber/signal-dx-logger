@@ -1,10 +1,10 @@
 # How to use Signal DX Logger
 
-Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.1.5.
+Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.1.6.
 
 ## Install
 
-Run `SignalDX-Logger-Setup-1.1.5.exe`.
+Run `SignalDX-Logger-Setup-1.1.6.exe`.
 
 - **Install for me** puts the logbook in your Windows account.
 - **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.
@@ -92,7 +92,7 @@ Download all uses the full LoTW history. Download new uses the last confirmation
 
 **UDP Receive** listens on port **2333**. In WSJT-X, open File → Settings → Reporting, turn on **N1MM Logger+ Broadcasts**, and set the address to `127.0.0.1` and the port to `2333`. When you log a contact in WSJT-X, it is added to the open logbook.
 
-**UDP Send** is port **12060** at `127.0.0.1`. Each contact you log in Signal DX Logger is forwarded there.
+**UDP Send** is port **2331** at `127.0.0.1`. Each contact you log in Signal DX Logger is forwarded there.
 
 The two ports have to be different. Passwords and API keys are not sent on either port.
 
