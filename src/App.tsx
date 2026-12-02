@@ -15,7 +15,7 @@ import type { InboundStatus, UpdateStatus } from "./services/client.ts";
 import { postService } from "./services/client.ts";
 import { applyQrzRecord, fillEmptyQrz } from "./qrzFill.ts";
 import { allEntities, callookTarget, operatorCall } from "./dxcc.ts";
-import { applyFcc, emptyForm, formFromQso, qsoFromForm, reduceForm } from "./formLogic.ts";
+import { applyFcc, applyQrzToForm, emptyForm, formFromQso, qsoFromForm, reduceForm } from "./formLogic.ts";
 import { DEFAULT_SETTINGS } from "./settings.ts";
 import { flushLayout } from "./columns.ts";
 import { UPLOADS_ENABLED } from "./release.ts";
@@ -41,12 +41,13 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.12", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.1.13", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
   const liveQsos = useRef<Qso[]>([]);
   const settingsRef = useRef(settings);
+  const qrzLookedUp = useRef("");
   const schedulePush = useRef<(ids: string[]) => void>(() => {});
   const flushPush = useRef<(lotw: boolean) => Promise<boolean>>(async () => true);
   const uploadAllLotw = useRef<() => Promise<boolean>>(async () => true);
@@ -203,6 +204,33 @@ export default function App() {
   }, [form.call, editing]);
 
   useEffect(() => {
+    if (editing || !entryOpen) return;
+    const call = operatorCall(form.call);
+    if (call.length < 3) return;
+    const account = settingsRef.current.qrz;
+    if (!account.username.trim() || !account.password) return;
+    qrzLookedUp.current = "";
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void postService("/api/services/qrz/lookup", {
+        username: account.username.trim(),
+        password: account.password,
+        calls: [call],
+      }).then((result) => {
+        if (cancelled || !result.ok) return;
+        const info = (result.records ?? []).find((record) => record.call.toUpperCase() === call);
+        if (!info) return;
+        qrzLookedUp.current = call;
+        setForm((current) => (operatorCall(current.call) === call ? applyQrzToForm(current, info) : current));
+      });
+    }, 500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [form.call, editing, entryOpen]);
+
+  useEffect(() => {
     function onDragOver(event: DragEvent) {
       if (![...((event.dataTransfer?.types) ?? [])].includes("Files")) return;
       event.preventDefault();
@@ -289,8 +317,8 @@ export default function App() {
     }
   }
 
-  async function withQrzName(qso: Qso): Promise<Qso> {
-    if (qso.name.trim()) return qso;
+  async function withQrzName(qso: Qso, fillAnyway = false): Promise<Qso> {
+    if (!fillAnyway && qso.name.trim()) return qso;
     const call = operatorCall(qso.call);
     if (!call) return qso;
     const account = settingsRef.current.qrz;
@@ -305,13 +333,15 @@ export default function App() {
       return qso;
     }
     const info = (result.records ?? []).find((record) => record.call.toUpperCase() === call);
-    if (!info?.name.trim()) return qso;
+    if (!info || (!fillAnyway && !info.name.trim())) return qso;
     return fillEmptyQrz(qso, info) ?? qso;
   }
 
   async function logCurrent() {
     if (!loaded || form.call.trim().length < 3) return;
-    const qso = await withQrzName(qsoFromForm(form, editing ?? undefined));
+    const drafted = qsoFromForm(form, editing ?? undefined);
+    const already = !editing && qrzLookedUp.current === operatorCall(drafted.call);
+    const qso = already ? drafted : await withQrzName(drafted, !editing);
     try {
       await saveQso(qso);
     } catch {

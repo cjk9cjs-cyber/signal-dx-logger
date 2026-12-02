@@ -126,6 +126,7 @@ export type FormState = {
   autoQth: string;
   autoGrid: string;
   autoState: string;
+  autoIota: string;
 };
 
 export type DxccHit = {

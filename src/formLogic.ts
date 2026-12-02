@@ -1,6 +1,7 @@
 import { bandForFreq, isStockFreq, parseFreqMhz, rstFor, suggestFreq, utcDate, utcTime } from "./bands.ts";
 import { entityByName, lookupCall } from "./dxcc.ts";
 import { normalizeState } from "./places.ts";
+import type { QrzRecord } from "./qrzFill.ts";
 import type { FccHit, FormState, Qso, Settings } from "./types.ts";
 
 const AUTO_FIELDS = [
@@ -51,6 +52,7 @@ export function emptyForm(settings: Settings, now = new Date()): FormState {
     autoQth: "",
     autoGrid: "",
     autoState: "",
+    autoIota: "",
   };
 }
 
@@ -99,6 +101,8 @@ export function reduceForm(prev: FormState, patch: Partial<FormState>): FormStat
     }
     if (!prev.countryTouched) applyEntity(next, next.call);
     applyAutoState(next);
+    if (next.iota === prev.autoIota) next.iota = "";
+    next.autoIota = "";
   }
 
   if (patch.country !== undefined && patch.call === undefined) {
@@ -144,6 +148,45 @@ export function applyFcc(prev: FormState, info: FccHit): FormState {
   return next;
 }
 
+export function applyQrzToForm(prev: FormState, info: QrzRecord): FormState {
+  const next = { ...prev };
+  const fill = (
+    field: "name" | "qth" | "grid" | "state",
+    auto: "autoName" | "autoQth" | "autoGrid" | "autoState",
+    value: string,
+  ) => {
+    if (!value.trim()) return;
+    if (field === "state" && next.stateTouched) return;
+    if (!next[field] || next[field] === next[auto]) {
+      next[field] = field === "state" ? normalizeState(value) : field === "grid" ? value.trim().toUpperCase() : value.trim();
+      next[auto] = next[field];
+    }
+  };
+  fill("name", "autoName", info.name);
+  fill("qth", "autoQth", info.qth);
+  fill("grid", "autoGrid", info.grid);
+  fill("state", "autoState", info.state);
+  if (!next.countryTouched && info.country.trim()) {
+    const entity = entityByName(info.country);
+    if (entity) {
+      next.country = entity.name;
+      next.dxcc = entity.id;
+      next.continent = entity.continent;
+      next.cqZone = info.cqZone ?? entity.cq;
+      next.ituZone = info.ituZone ?? entity.itu;
+    } else if (!next.country.trim()) {
+      next.country = info.country.trim();
+    }
+  }
+  if (next.cqZone === null && info.cqZone !== null) next.cqZone = info.cqZone;
+  if (next.ituZone === null && info.ituZone !== null) next.ituZone = info.ituZone;
+  if (info.iota.trim() && (!next.iota || next.iota === next.autoIota)) {
+    next.iota = info.iota.trim().toUpperCase();
+    next.autoIota = next.iota;
+  }
+  return next;
+}
+
 export function formFromQso(qso: Qso): FormState {
   const hit = lookupCall(qso.call);
   return {
@@ -186,6 +229,7 @@ export function formFromQso(qso: Qso): FormState {
     autoQth: "",
     autoGrid: "",
     autoState: "",
+    autoIota: "",
   };
 }
 

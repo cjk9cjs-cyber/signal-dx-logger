@@ -1,10 +1,10 @@
 # How to use Signal DX Logger
 
-Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.1.12.
+Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.1.13.
 
 ## Install
 
-Run `SignalDX-Logger-Setup-1.1.12.exe`.
+Run `SignalDX-Logger-Setup-1.1.13.exe`.
 
 - **Install for me** puts the logbook in your Windows account.
 - **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.
@@ -25,7 +25,7 @@ Press `Ctrl+N` or choose **Logbook → Add QSO**.
 
 Type the callsign and press Enter. The form keeps the band, frequency, mode, and RST from the previous contact. Date and time are UTC. **Now** fills the current UTC date and time.
 
-A new DXCC entity, band, or mode is marked while you type. US calls can fill name, city, state, and grid from the FCC record.
+A new DXCC entity, band, or mode is marked while you type. With a QRZ username and password saved, the form fills name, city, state, grid, country, zones, and IOTA from QRZ. US calls can also fill those details from the FCC record. Fields you type yourself are left alone.
 
 ## Work with rows
 

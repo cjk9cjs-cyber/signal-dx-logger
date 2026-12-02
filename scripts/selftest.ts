@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { adifHeaderFields, exportAdif, exportAdix, parseAdif, parseAdix } from "../src/adif.ts";
 import { bandForFreq, parseFreqMhz } from "../src/bands.ts";
 import { allEntities, lookupCall } from "../src/dxcc.ts";
-import { emptyForm, formFromQso, qsoFromForm, reduceForm } from "../src/formLogic.ts";
+import { applyQrzToForm, emptyForm, formFromQso, qsoFromForm, reduceForm } from "../src/formLogic.ts";
 import { applyEqslInbox, applyLotwConfirmations, applyLotwUploads } from "../src/services/match.ts";
 import type { Qso } from "../src/types.ts";
 import { distanceKm, gridToLatLon } from "../src/grid.ts";
@@ -102,6 +102,34 @@ assert.equal(form.band, "40m");
 form = reduceForm(emptyForm(settings), { mode: "FT8" });
 assert.equal(form.rstSent, "599");
 assert.equal(form.freq, "14.074");
+
+const qrzInfo = {
+  call: "JA1ABC",
+  name: "Taro",
+  qth: "Tokyo",
+  state: "",
+  grid: "pm95",
+  country: "Japan",
+  cqZone: 25,
+  ituZone: 45,
+  iota: "AS-007",
+};
+let looked = applyQrzToForm(reduceForm(emptyForm(settings), { call: "JA1ABC" }), qrzInfo);
+assert.equal(looked.name, "Taro");
+assert.equal(looked.qth, "Tokyo");
+assert.equal(looked.grid, "PM95");
+assert.equal(looked.country, "Japan");
+assert.equal(looked.cqZone, 25);
+assert.equal(looked.iota, "AS-007");
+looked = applyQrzToForm(reduceForm(looked, { name: "Mine" }), qrzInfo);
+assert.equal(looked.name, "Mine");
+looked = applyQrzToForm(reduceForm(looked, { country: "Canada" }), qrzInfo);
+assert.equal(looked.country, "Canada");
+assert.equal(looked.dxcc, 1);
+const nextCall = reduceForm(applyQrzToForm(reduceForm(emptyForm(settings), { call: "JA1ABC" }), qrzInfo), { call: "W1AW" });
+assert.equal(nextCall.name, "");
+assert.equal(nextCall.iota, "");
+assert.equal(nextCall.country, "United States");
 
 const qso = qsoFromForm(reduceForm(emptyForm(settings), { call: "JA1ABC", name: "Taro" }), undefined, new Date("2026-11-28T22:04:00Z"));
 const adi = exportAdif([qso]);

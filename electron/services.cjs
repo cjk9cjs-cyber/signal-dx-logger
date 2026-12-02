@@ -4,7 +4,7 @@ const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises")
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.1.12 (desktop logger)";
+const USER_AGENT = "SignalDX/1.1.13 (desktop logger)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
