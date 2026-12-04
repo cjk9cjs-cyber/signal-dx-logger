@@ -2,6 +2,8 @@
 
 A Windows logbook. Type a callsign, confirm the DXCC entity, and press Enter. Each log is its own SQLite database file, so more than one log can live on this computer.
 
+**[Download Signal DX Logger for Windows (SignalDX-Logger-Setup.exe)](https://github.com/cjk9cjs-cyber/signal-dx-logger/releases/latest/download/SignalDX-Logger-Setup.exe)** — [All releases](https://github.com/cjk9cjs-cyber/signal-dx-logger/releases)
+
 Operators: [How to use Signal DX Logger](HOWTO.pdf).
 
 ```bash

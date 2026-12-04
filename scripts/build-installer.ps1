@@ -38,4 +38,5 @@ if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
 
 $setup = Join-Path $root "release\SignalDX-Logger-Setup-$Version.exe"
 if (-not (Test-Path $setup)) { throw "Expected installer not found: $setup" }
+Copy-Item -LiteralPath $setup -Destination (Join-Path $root "release\SignalDX-Logger-Setup.exe") -Force
 Write-Host "Built $setup" -ForegroundColor Green
