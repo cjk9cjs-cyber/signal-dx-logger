@@ -1,10 +1,10 @@
 # How to use Signal DX Logger
 
-Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.1.
+Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.2.
 
 ## Install
 
-Run `SignalDX-Logger-Setup-1.2.1.exe`.
+Run `SignalDX-Logger-Setup-1.2.2.exe`.
 
 - **Install for me** puts the logbook in your Windows account.
 - **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.
@@ -21,7 +21,7 @@ These station details are shared by every logbook on this computer. Switching lo
 
 ## Log a contact
 
-Press `Ctrl+N` or choose **Logbook → Add QSO**.
+Press **Add QSO** next to Columns, press `Ctrl+N`, or choose **Logbook → Add QSO**. The count beside the QSO total is the number of countries in that view.
 
 Type the callsign and press Enter. The form keeps the band, frequency, mode, and RST from the previous contact. Date and time are UTC. **Now** fills the current UTC date and time.
 

@@ -456,7 +456,7 @@ body.db-resizing, body.db-resizing * { cursor: col-resize !important; user-selec
   border-radius: 3px;
   padding: 0 8px;
 }
-.log-count { margin-left: auto; }
+.log-count { margin-left: auto; display: flex; gap: 16px; }
 .column-picker { position: relative; }
 .column-menu {
   position: absolute;

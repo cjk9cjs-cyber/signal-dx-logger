@@ -20,6 +20,9 @@ type LogTableProps = {
   onLookup: () => void;
   onDelete: () => void;
   onClear: () => void;
+  onAdd: () => void;
+  countryCount: number;
+  countryTotal: number;
   bands: string[];
   modes: string[];
 };
@@ -40,6 +43,9 @@ export function LogTable({
   onLookup,
   onDelete,
   onClear,
+  onAdd,
+  countryCount,
+  countryTotal,
   bands,
   modes,
 }: LogTableProps) {
@@ -195,6 +201,9 @@ export function LogTable({
             <option key={item}>{item}</option>
           ))}
         </select>
+        <button type="button" className="ghost" title="Add a QSO (Ctrl+N)" onClick={onAdd}>
+          Add QSO
+        </button>
         <div className="column-picker" ref={pickerRef}>
           <button type="button" className={pickerOpen ? "ghost on" : "ghost"} title="Show or hide columns" onClick={() => setPickerOpen((open) => !open)}>
             Columns
@@ -220,7 +229,12 @@ export function LogTable({
           ) : null}
         </div>
         <span className="log-count">
-          {qsos.length === total ? `${total.toLocaleString()} QSOs` : `${qsos.length.toLocaleString()} of ${total.toLocaleString()}`}
+          <span>{qsos.length === total ? `${total.toLocaleString()} QSOs` : `${qsos.length.toLocaleString()} of ${total.toLocaleString()}`}</span>
+          <span>
+            {qsos.length === total
+              ? `${countryTotal.toLocaleString()} countries`
+              : `${countryCount.toLocaleString()} of ${countryTotal.toLocaleString()} countries`}
+          </span>
         </span>
       </div>
       <div className="table-scroll">

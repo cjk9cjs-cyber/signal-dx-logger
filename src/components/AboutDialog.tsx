@@ -61,7 +61,7 @@ export function AboutDialog({
             </button>
           </dd>
           <dt>Version</dt>
-          <dd>{info.currentVersion || "1.2.1"}</dd>
+          <dd>{info.currentVersion || "1.2.2"}</dd>
           <dt>Version date</dt>
           <dd>{VERSION_DATE}</dd>
           <dt>Date created</dt>
