@@ -1,7 +1,7 @@
 {
   "name": "signal-dx-logger",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Windows ham radio logbook",
   "author": "CJ Schmit / SchmitForge Digital",
   "type": "module",
