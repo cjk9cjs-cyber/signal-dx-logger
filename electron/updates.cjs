@@ -8,6 +8,7 @@ const path = require("node:path");
 const API_URL = "https://api.github.com/repos/cjk9cjs-cyber/signal-dx-logger/releases/latest";
 const RELEASES_URL = "https://github.com/cjk9cjs-cyber/signal-dx-logger/releases";
 const README_URL = "https://github.com/cjk9cjs-cyber/signal-dx-logger/blob/master/README.md";
+const WEBSITE_URL = "https://schmitforge.com";
 const MAX_INSTALLER_BYTES = 250 * 1024 * 1024;
 
 let state = {
@@ -356,6 +357,10 @@ function handleUpdates(action, payload) {
   }
   if (action === "open-releases") {
     void shell.openExternal(RELEASES_URL);
+    return snapshot();
+  }
+  if (action === "open-website") {
+    void shell.openExternal(WEBSITE_URL);
     return snapshot();
   }
   return { ok: false, message: "Unknown update request." };

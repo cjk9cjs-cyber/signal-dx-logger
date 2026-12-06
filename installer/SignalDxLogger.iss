@@ -2,15 +2,15 @@
 ; Built by scripts\build-installer.ps1 from release\win-unpacked (electron-builder --win --dir).
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.13"
+  #define MyAppVersion "1.2.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\release\win-unpacked"
 #endif
 
 #define MyAppName "Signal DX Logger"
-#define MyAppPublisher "K9CJS"
-#define MyAppURL "https://github.com/cjk9cjs-cyber/signal-dx-logger"
+#define MyAppPublisher "SchmitForge Digital"
+#define MyAppURL "https://schmitforge.com"
 #define MyAppExeName "Signal DX Logger.exe"
 #define MyAppUserModelId "com.signaldx.logger"
 ; Stable uninstall identity — do not change once released.
