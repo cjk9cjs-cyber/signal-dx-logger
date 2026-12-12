@@ -20,8 +20,7 @@ export type EqslSettings = {
 };
 
 export type ClublogSettings = {
-  email: string;
-  password: string;
+  token: string;
   callsign: string;
 };
 

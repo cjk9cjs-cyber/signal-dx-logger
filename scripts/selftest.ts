@@ -7,7 +7,8 @@ import { applyEqslInbox, applyLotwConfirmations, applyLotwUploads } from "../src
 import type { Qso } from "../src/types.ts";
 import { distanceKm, gridToLatLon } from "../src/grid.ts";
 import { placeRemoteQso } from "../src/inboundLog.ts";
-import { DEFAULT_SETTINGS } from "../src/settings.ts";
+import { clublogDateTime } from "../src/services/run.ts";
+import { DEFAULT_SETTINGS, settingsFromUnknown } from "../src/settings.ts";
 
 const seen = new Map<string, string>();
 const ids = new Set<number>();
@@ -91,6 +92,14 @@ assert.ok(km > 4000 && km < 7000, `unexpected distance ${km}`);
 assert.equal(parseFreqMhz("14.074"), 14.074);
 assert.equal(parseFreqMhz("14074"), 14.074);
 assert.equal(bandForFreq(7.074), "40m");
+
+assert.equal(clublogDateTime("2026-01-02", "14:03"), "2026-01-02T14:03:00Z");
+assert.equal(clublogDateTime("20260102", "140305"), "2026-01-02T14:03:05Z");
+assert.equal(clublogDateTime("bad", "1403"), "");
+const migrated = settingsFromUnknown({ clublog: { email: "a@b.c", password: "secret", callsign: "k9cjs", token: "cl_abc" } });
+assert.equal(migrated.clublog.token, "cl_abc");
+assert.equal(migrated.clublog.callsign, "k9cjs");
+assert.equal(Object.hasOwn(migrated.clublog, "email"), false);
 
 const settings = { ...DEFAULT_SETTINGS, myCall: "K0XYZ", myGrid: "EN35" };
 let form = reduceForm(emptyForm(settings), { call: "w1aw" });

@@ -310,19 +310,15 @@ export function SettingsDialog({
 
         {tab === "clublog" ? (
           <ServicePanel
-            copy="A logged contact is sent with the email address on the Club Log account and an application password. Create that password in Club Log under Settings, then API. The password for the Club Log website is not used. The callsign has to belong to that email address."
+            copy="A logged contact is sent with an API token. In Club Log open Settings, then API, and create a token. Paste it here. It starts with cl_. The website password is not used. The callsign has to be on that Club Log account."
             unsent={unsent.clublog}
             busy={busy}
             result={result}
             fields={
               <>
                 <label className="wide">
-                  Email
-                  <input value={settings.clublog.email} autoComplete="off" onChange={(event) => patch({ clublog: { ...settings.clublog, email: event.target.value } })} />
-                </label>
-                <label>
-                  Password
-                  <input type="password" value={settings.clublog.password} autoComplete="off" onChange={(event) => patch({ clublog: { ...settings.clublog, password: event.target.value } })} />
+                  API token
+                  <input type="password" value={settings.clublog.token} autoComplete="off" spellCheck={false} onChange={(event) => patch({ clublog: { ...settings.clublog, token: event.target.value.trim() } })} />
                 </label>
                 <label>
                   Callsign

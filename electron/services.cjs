@@ -1,10 +1,9 @@
 const { execFile } = require("node:child_process");
-const { readFileSync, writeFileSync } = require("node:fs");
 const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.2.2 (desktop logger)";
+const USER_AGENT = "SignalDX/1.2.3 (desktop logger)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -415,199 +414,165 @@ async function eqslInbox(body) {
   return { ok: true, message: "Downloaded.", adif: file.body };
 }
 
-let clublogHold = "";
-let clublogHoldUntil = 0;
-let clublogEdge = false;
-let clublogHoldLoaded = false;
+function clublogAccount(body) {
+  return { token: str(body.token), call: callsign(body.callsign) };
+}
 
-function clublogHoldPath() {
-  try {
-    const { app } = require("electron");
-    return join(app.getPath("userData"), "clublog-hold.json");
-  } catch {
-    return "";
+function clublogReady(account) {
+  if (!account.token.startsWith("cl_")) {
+    return fail("Paste a Club Log API token. In Club Log open Settings, then API, and create a token.");
   }
-}
-
-function loadClublogHold() {
-  const file = clublogHoldPath();
-  if (!file) return;
-  try {
-    const saved = JSON.parse(readFileSync(file, "utf8"));
-    if (saved?.edge === true && Number(saved.until) > Date.now()) {
-      clublogEdge = true;
-      clublogHoldUntil = Number(saved.until);
-    }
-  } catch {
-    /* no hold saved */
-  }
-}
-
-function saveClublogHold() {
-  const file = clublogHoldPath();
-  if (!file) return;
-  try {
-    writeFileSync(file, clublogEdge && clublogHoldUntil > Date.now() ? JSON.stringify({ edge: true, until: clublogHoldUntil }) : "{}");
-  } catch {
-    /* the request still stops */
-  }
-}
-
-function ensureClublogHold() {
-  if (clublogHoldLoaded) return;
-  clublogHoldLoaded = true;
-  loadClublogHold();
-}
-
-function edgeWaitMessage() {
-  const when = new Date(clublogHoldUntil).toLocaleString(undefined, { hour: "numeric", minute: "2-digit", month: "short", day: "numeric" });
-  return `Club Log's upload page is still refusing this computer, before it checks the email and password. The logger will not try again until ${when}. Another try starts the refusal over.`;
-}
-
-function clublogLogin(body) {
-  const email = str(body.email);
-  const password = str(body.password);
-  const call = callsign(body.callsign);
-  return { email, password, call };
-}
-
-function clublogKey(login) {
-  return `${login.email.toLowerCase()}\n${login.password}\n${login.call}`;
-}
-
-function clublogReady(login) {
-  ensureClublogHold();
-  if (!login.email || !login.password) return fail("Enter the Club Log email and application password first.");
-  if (!login.call) return fail("Enter the Club Log callsign.");
-  if (clublogEdge && Date.now() < clublogHoldUntil) return fail(edgeWaitMessage());
-  if (clublogEdge) {
-    clublogEdge = false;
-    clublogHold = "";
-    clublogHoldUntil = 0;
-    saveClublogHold();
-  }
-  if (clublogHold && clublogHold === clublogKey(login) && Date.now() < clublogHoldUntil) {
-    return fail("Club Log refused the last try. Wait before trying again, so this computer is not blocked.");
-  }
-  if (Date.now() >= clublogHoldUntil) clublogHold = "";
+  if (!account.call) return fail("Enter the Club Log callsign.");
   return null;
 }
 
-function clublogEdgeBlock(text) {
-  return /nginx/i.test(text) && /forbidden/i.test(text);
+function clublogAgent(call) {
+  return `SignalDX/1.2.3 (${call})`;
 }
 
-function clublogRefuse(login, text) {
-  clublogHold = clublogKey(login);
-  if (clublogEdgeBlock(text)) {
-    clublogEdge = true;
-    clublogHoldUntil = Date.now() + 24 * 60 * 60 * 1000;
-    saveClublogHold();
-    return fail(edgeWaitMessage());
-  }
-  clublogEdge = false;
-  clublogHoldUntil = Number.POSITIVE_INFINITY;
-  return fail(text || "Club Log refused that email or password.");
-}
-
-function oneAdifRecord(adif) {
-  const source = String(adif);
-  const eoh = source.toUpperCase().indexOf("<EOH>");
-  const body = eoh >= 0 ? source.slice(eoh + 5) : source;
-  const eor = body.toUpperCase().indexOf("<EOR>");
-  return (eor >= 0 ? body.slice(0, eor + 5) : body).trim();
-}
-
-function clublogAuthProblem(text) {
-  return /password|e-?mail|login|denied|invalid|unauthor|api key|forbidden|callsign/i.test(text);
-}
-
-async function clublogRealtime(login, adif) {
-  const blocked = clublogReady(login);
-  if (blocked) return blocked;
-  const form = new URLSearchParams();
-  form.set("email", login.email);
-  form.set("password", login.password);
-  form.set("callsign", login.call);
-  form.set("api", "1");
-  if (adif) form.set("adif", adif);
-  let response;
-  try {
-    response = await fetch("https://clublog.org/realtime.php", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
-      body: form,
-      signal: AbortSignal.timeout(30_000),
-    });
-  } catch {
-    return fail("Could not reach Club Log.");
-  }
-  const text = clip(await response.text(), [login.password, login.email]);
-  if (response.status === 403) {
-    if (!adif && /adif|record/i.test(text) && !/password|login|api key/i.test(text)) {
-      clublogHold = "";
-      clublogHoldUntil = 0;
-      clublogEdge = false;
-      saveClublogHold();
-      return { ok: true, message: "Club Log accepted the email and password." };
+async function clublogFetch(account, path, options = {}) {
+  const headers = {
+    Authorization: `Bearer ${account.token}`,
+    "User-Agent": clublogAgent(account.call),
+    Accept: "application/json",
+  };
+  if (options.body) headers["Content-Type"] = "application/json";
+  const response = await fetch(`https://clublog.org/api/v1${path}`, {
+    method: options.method || "GET",
+    headers,
+    body: options.body ? JSON.stringify(options.body) : undefined,
+    signal: AbortSignal.timeout(options.timeout || 30_000),
+  });
+  const text = await response.text();
+  let json = null;
+  if (text) {
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
     }
-    return clublogRefuse(login, text);
   }
-  if (response.status === 200) {
-    clublogHold = "";
-    clublogEdge = false;
-    saveClublogHold();
-    if (!adif) return { ok: true, message: "Club Log accepted the email and password." };
-    return { ok: true, message: text || "Club Log accepted the contact." };
+  return {
+    status: response.status,
+    json,
+    text: clip(text, [account.token]),
+    retryAfter: response.headers.get("retry-after"),
+  };
+}
+
+function clublogErrorMessage(result) {
+  const message = result.json?.error?.message || result.json?.message || "";
+  if (result.status === 401) return "Club Log did not accept that token. Create a new one under Settings, then API.";
+  if (result.status === 403) return message || "That callsign is not on this Club Log account.";
+  if (result.status === 429) {
+    const seconds = Number(result.retryAfter || result.json?.error?.details?.retry_after);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return `Club Log asked the logger to wait ${Math.ceil(seconds)} seconds before the next upload.`;
+    }
+    return "Club Log asked the logger to wait before the next upload.";
   }
-  if (response.status === 400 && !adif && !clublogAuthProblem(text)) {
-    clublogHold = "";
-    clublogEdge = false;
-    saveClublogHold();
-    return { ok: true, message: "Club Log accepted the email and password." };
+  return message || result.text || `Club Log returned ${result.status}.`;
+}
+
+function clublogKept(status, message) {
+  if (/dropped/i.test(message || "")) return false;
+  return status === "created" || status === "duplicate" || status === "updated";
+}
+
+function clublogContact(call, item) {
+  const dxcall = callsign(item?.dxcall);
+  const datetime = str(item?.datetime);
+  const band = str(item?.band);
+  const mode = str(item?.mode).toUpperCase();
+  if (!dxcall || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(datetime) || !band || !mode) return null;
+  const qso = { call, dxcall, datetime, band, mode };
+  const freq = Number(item?.freq);
+  if (Number.isFinite(freq) && freq > 0) qso.freq = freq;
+  for (const key of ["rst_sent", "rst_rcvd", "grid", "operator"]) {
+    const value = str(item?.[key]);
+    if (value) qso[key] = key === "grid" || key === "operator" ? value.toUpperCase() : value;
   }
-  return fail(text || `Club Log returned ${response.status}.`);
+  return qso;
 }
 
 async function clublogTest(body) {
-  return clublogRealtime(clublogLogin(body), "");
+  const account = clublogAccount(body);
+  const blocked = clublogReady(account);
+  if (blocked) return blocked;
+  let result;
+  try {
+    result = await clublogFetch(account, `/dxcc/lookup?call=${encodeURIComponent(account.call)}`);
+  } catch {
+    return fail("Could not reach Club Log.");
+  }
+  if (result.status === 200 && result.json && !result.json.error) {
+    return { ok: true, message: "Club Log accepted the token." };
+  }
+  return fail(clublogErrorMessage(result));
+}
+
+function clublogSingleResult(id, result) {
+  if (result.status !== 200 && result.status !== 201) return fail(clublogErrorMessage(result));
+  const status = str(result.json?.status);
+  const message = str(result.json?.message);
+  if (!clublogKept(status, message)) return fail(message || "Club Log did not keep that contact.");
+  const warning = str(result.json?.warning);
+  const kept = status === "created" ? "Club Log stored the contact." : status === "updated" ? "Club Log updated the contact." : "Club Log already had that contact.";
+  return { ok: true, message: warning ? `${kept} ${warning}` : message || kept, sentIds: [id] };
+}
+
+function clublogBatchResult(prepared, result) {
+  if (result.status !== 200) return fail(clublogErrorMessage(result));
+  const rows = Array.isArray(result.json?.results) ? result.json.results : [];
+  const sentIds = [];
+  const problems = [];
+  rows.forEach((row, index) => {
+    const message = str(row?.message);
+    const status = str(row?.status);
+    if (clublogKept(status, message)) {
+      const id = prepared[index]?.id;
+      if (id) sentIds.push(id);
+      return;
+    }
+    if (problems.length < 3 && (message || status)) problems.push(message || status);
+  });
+  if (sentIds.length === 0) return fail(problems[0] || "Club Log did not accept those contacts.");
+  const skipped = prepared.length - sentIds.length;
+  return {
+    ok: true,
+    message: `Club Log accepted ${sentIds.length} contact${sentIds.length === 1 ? "" : "s"}${skipped ? `, ${skipped} were not accepted` : ""}${problems.length ? `. ${problems.join(" ")}` : ""}.`,
+    sentIds,
+  };
 }
 
 async function clublogUpload(body) {
-  const login = clublogLogin(body);
-  const adif = typeof body.adif === "string" ? body.adif : "";
-  const blocked = clublogReady(login);
+  const account = clublogAccount(body);
+  const blocked = clublogReady(account);
   if (blocked) return blocked;
-  if (!adif.trim()) return fail("There are no QSOs to upload.");
-  if (tooBig(adif)) return fail("That upload is larger than 15 MB. Upload again to send the next batch.");
-  const records = adif.toUpperCase().split("<EOR>").length - 1;
-  if (records <= 1) return clublogRealtime(login, oneAdifRecord(adif));
-  const form = new FormData();
-  form.append("email", login.email);
-  form.append("password", login.password);
-  form.append("callsign", login.call);
-  form.append("api", "1");
-  form.append("file", new Blob([adif], { type: "text/plain" }), "signal-dx.adi");
-  let response;
+  const items = Array.isArray(body.qsos) ? body.qsos.slice(0, 100) : [];
+  const prepared = [];
+  for (const item of items) {
+    const id = str(item?.id);
+    const qso = clublogContact(account.call, item);
+    if (!id || !qso) continue;
+    prepared.push({ id, qso });
+  }
+  if (prepared.length === 0) return fail("There are no QSOs to upload.");
+  let result;
   try {
-    response = await fetch("https://clublog.org/putlogs.php", {
+    if (prepared.length === 1) {
+      result = await clublogFetch(account, "/qso", { method: "POST", body: prepared[0].qso });
+      return clublogSingleResult(prepared[0].id, result);
+    }
+    result = await clublogFetch(account, "/qso/batch", {
       method: "POST",
-      headers: { "User-Agent": USER_AGENT },
-      body: form,
-      signal: AbortSignal.timeout(120_000),
+      body: { qsos: prepared.map((item) => item.qso) },
+      timeout: 60_000,
     });
   } catch {
     return fail("Could not reach Club Log.");
   }
-  const text = clip(await response.text(), [login.password, login.email]);
-  if (response.status === 403) return clublogRefuse(login, text);
-  if (response.status === 200) {
-    clublogHold = "";
-    clublogEdge = false;
-    saveClublogHold();
-    return { ok: true, message: text || "Club Log accepted the upload." };
-  }
-  return fail(text || `Club Log returned ${response.status}.`);
+  return clublogBatchResult(prepared, result);
 }
 
 async function qrzRequest(apiKey, fields) {

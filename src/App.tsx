@@ -50,7 +50,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.2", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.3", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -572,7 +572,7 @@ export default function App() {
     const current = settingsRef.current;
     let ok = true;
     if (current.eqsl.username.trim() && current.eqsl.password) ok = (await sendService({ service: "eqsl", action: "upload" })) && ok;
-    if (current.clublog.email.trim() && current.clublog.password) ok = (await sendService({ service: "clublog", action: "upload" })) && ok;
+    if (current.clublog.token.trim()) ok = (await sendService({ service: "clublog", action: "upload" })) && ok;
     if (current.qrz.apiKey.trim()) ok = (await sendService({ service: "qrz", action: "upload" })) && ok;
     if (includeLotw) ok = (await sendService({ service: "lotw", action: "upload" })) && ok;
     const lotwAuto = current.lotw.uploadMode === "auto";
@@ -583,7 +583,7 @@ export default function App() {
         continue;
       }
       const eqslDone = !(current.eqsl.username.trim() && current.eqsl.password) || qso.eqslSent === "Y";
-      const clubDone = !(current.clublog.email.trim() && current.clublog.password) || qso.clublogSent === "Y";
+      const clubDone = !current.clublog.token.trim() || qso.clublogSent === "Y";
       const qrzDone = !current.qrz.apiKey.trim() || qso.qrzSent === "Y";
       const lotwDone = includeLotw ? qso.lotwSent === "Y" : !lotwAuto || qso.lotwSent === "Y";
       if (eqslDone && clubDone && qrzDone && lotwDone) queuedPush.current.delete(id);

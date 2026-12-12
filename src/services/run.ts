@@ -5,6 +5,17 @@ import { applyEqslInbox, applyLotwConfirmations, applyLotwUploads } from "./matc
 import { UPLOADS_ENABLED } from "../release.ts";
 
 const BATCH = 500;
+const CLUBLOG_BATCH = 100;
+
+export function clublogDateTime(date: string, timeOn: string): string {
+  const day = date.replaceAll("-", "");
+  const time = timeOn.replaceAll(":", "");
+  if (!/^\d{8}$/.test(day) || !/^\d{4,6}$/.test(time)) return "";
+  const hh = time.slice(0, 2);
+  const mm = time.slice(2, 4);
+  const ss = (time.slice(4, 6) || "00").padEnd(2, "0");
+  return `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}T${hh}:${mm}:${ss}Z`;
+}
 
 export type ServiceAction =
   | { service: "lotw"; action: "test" | "upload" | "confirm" | "verify"; full?: boolean }
@@ -158,30 +169,45 @@ async function runClublog(
   qsos: Qso[],
 ): Promise<ServiceOutcome> {
   const clublog = settings.clublog;
-  if (!clublog.email.trim() || !clublog.password) {
-    return { message: "Enter the Club Log email and application password.", changed: [] };
+  if (!clublog.token.trim().startsWith("cl_")) {
+    return { message: "Paste a Club Log API token. In Club Log open Settings, then API, and create a token.", changed: [] };
   }
   const call = clublog.callsign.trim().toUpperCase() || stationCall(settings);
   if (!call) return { message: "Enter the Club Log callsign, or set your callsign on the Station tab.", changed: [] };
   if (action.action === "test") {
     const result = await postService("/api/services/clublog/test", {
-      email: clublog.email.trim(),
-      password: clublog.password,
+      token: clublog.token.trim(),
       callsign: call,
     });
     return { message: result.message, changed: [] };
   }
   const waiting = pending(qsos, "clublogSent");
   if (waiting.length === 0) return { message: "Every complete QSO is already marked sent to Club Log.", changed: [] };
-  const batch = waiting.slice(0, BATCH);
+  const batch = waiting.slice(0, CLUBLOG_BATCH);
   const result = await postService("/api/services/clublog/upload", {
-    email: clublog.email.trim(),
-    password: clublog.password,
+    token: clublog.token.trim(),
     callsign: call,
-    adif: exportAdif(batch, { stationCall: call }),
+    qsos: batch.map((qso) => {
+      const item: Record<string, string | number> = {
+        id: qso.id,
+        dxcall: qso.call.trim().toUpperCase(),
+        datetime: clublogDateTime(qso.date, qso.timeOn),
+        band: qso.band.trim(),
+        mode: qso.mode.trim().toUpperCase(),
+      };
+      if (qso.freq !== null && qso.freq > 0) item.freq = qso.freq;
+      if (qso.rstSent.trim()) item.rst_sent = qso.rstSent.trim();
+      if (qso.rstRcvd.trim()) item.rst_rcvd = qso.rstRcvd.trim();
+      if (qso.grid.trim()) item.grid = qso.grid.trim().toUpperCase();
+      const operator = qso.operator.trim().toUpperCase() || call;
+      if (operator) item.operator = operator;
+      return item;
+    }),
   });
-  if (!result.ok) return { message: result.message, changed: [] };
-  return { message: tail(result.message, waiting.length - batch.length), changed: markSent(batch, batch.map((qso) => qso.id), "clublogSent") };
+  const sentIds = result.sentIds ?? [];
+  const changed = markSent(batch, sentIds, "clublogSent");
+  const left = sentIds.length === batch.length ? waiting.length - batch.length : 0;
+  return { message: tail(result.message, left), changed };
 }
 
 async function runQrz(
