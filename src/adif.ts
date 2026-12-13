@@ -35,6 +35,8 @@ function recordFields(qso: Qso, options: AdifOptions): [string, string][] {
   add("MODE", qso.mode);
   add("RST_SENT", qso.rstSent);
   add("RST_RCVD", qso.rstRcvd);
+  add("STX_STRING", qso.exchSent);
+  add("SRX_STRING", qso.exchRcvd);
   add("NAME", qso.name);
   add("QTH", qso.qth);
   add("GRIDSQUARE", qso.grid.toUpperCase());
@@ -77,7 +79,7 @@ export function exportAdif(qsos: Qso[], options: AdifOptions = {}): string {
     "ADIF export from Signal DX Logger",
     "<ADIF_VER:5>3.1.4",
     "<PROGRAMID:8>SIGNALDX",
-    "<PROGRAMVERSION:5>1.2.3",
+    "<PROGRAMVERSION:5>1.2.4",
   ];
   for (const [name, value] of Object.entries(options.header ?? {})) {
     const line = field(name, value);
@@ -99,7 +101,7 @@ export function exportAdix(qsos: Qso[], options: AdifOptions = {}): string {
   const header = [
     ["ADIF_VER", "3.1.4"],
     ["PROGRAMID", "SIGNALDX"],
-    ["PROGRAMVERSION", "1.2.3"],
+    ["PROGRAMVERSION", "1.2.4"],
     ...Object.entries(options.header ?? {}).filter((entry): entry is [string, string] => Boolean(textOf(entry[1]))),
   ]
     .map(([name, value]) => `<${name}>${xmlText(textOf(value))}</${name}>`)
@@ -194,6 +196,8 @@ function qsoFromFields(values: Record<string, string>, now: number): Qso | null 
       mode: modeOf(values),
       rstSent: values.RST_SENT ?? "",
       rstRcvd: values.RST_RCVD ?? "",
+      exchSent: values.STX_STRING ?? "",
+      exchRcvd: values.SRX_STRING ?? "",
       name: values.NAME ?? "",
       qth: values.QTH ?? "",
       grid: (values.GRIDSQUARE ?? "").toUpperCase(),

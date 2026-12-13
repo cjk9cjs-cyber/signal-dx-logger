@@ -1,10 +1,10 @@
 # How to use Signal DX Logger
 
-Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.3.
+Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.4.
 
 ## Install
 
-Run `SignalDX-Logger-Setup-1.2.3.exe`.
+Run `SignalDX-Logger-Setup-1.2.4.exe`.
 
 - **Install for me** puts the logbook in your Windows account.
 - **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.
@@ -71,7 +71,7 @@ The logbook API key on that same tab is only for sending the log to QRZ. It is n
 
 Each service has its own tab under **Logbook**. Logins stay on this computer.
 
-A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. Club Log uses an API token from Club Log Settings, then API. The Club Log website password is not used. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads.
+A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. Export can also write a Cabrillo 3.0 contest file. Sent and received exchange are on the QSO entry, and the contest name and category are chosen when the file is written. Club Log uses an API token from Club Log Settings, then API. The Club Log website password is not used. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads.
 
 LoTW upload uses Trusted QSL on this PC. On the LoTW tab, **Find TQSL** locates `tqsl.exe`, and the station location and callsign certificate are read from the Trusted QSL folder on this computer. The private key folder is not read.
 

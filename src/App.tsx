@@ -4,6 +4,7 @@ import { summarizeAwards } from "./awards.ts";
 import { BANDS, MODES } from "./bands.ts";
 import { lookupFcc } from "./callook.ts";
 import { AboutDialog } from "./components/AboutDialog.tsx";
+import { CabrilloDialog } from "./components/CabrilloDialog.tsx";
 import { AwardsPanel } from "./components/AwardsPanel.tsx";
 import { EntryForm } from "./components/EntryForm.tsx";
 import { LogTable } from "./components/LogTable.tsx";
@@ -50,7 +51,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.3", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.4", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -82,6 +83,7 @@ export default function App() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [qrzBusy, setQrzBusy] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [cabrilloOpen, setCabrilloOpen] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
   const selectionAnchor = useRef<string | null>(null);
   const [focusToken, setFocusToken] = useState(0);
@@ -744,6 +746,10 @@ export default function App() {
       exportView(filtered.length === qsos.length ? qsos : filtered, command === "export-adix" ? "adx" : "adi");
       return;
     }
+    if (command === "export-cabrillo") {
+      setCabrilloOpen(true);
+      return;
+    }
     if (command === "awards") {
       setAwardsOpen((open) => !open);
       return;
@@ -821,6 +827,9 @@ export default function App() {
                 </button>
                 <button type="button" onClick={() => { setExportOpen(false); exportView(filtered.length === qsos.length ? qsos : filtered, "adx"); }}>
                   ADIX
+                </button>
+                <button type="button" onClick={() => { setExportOpen(false); setCabrilloOpen(true); }}>
+                  Cabrillo v3.0
                 </button>
               </div>
             ) : null}
@@ -1036,6 +1045,14 @@ export default function App() {
             applySnapshot(await restoreAutoBackup(file), true);
           }}
           onClose={() => setLogsOpen(false)}
+        />
+      ) : null}
+      {cabrilloOpen ? (
+        <CabrilloDialog
+          settings={settings}
+          qsos={filtered.length === qsos.length ? qsos : filtered}
+          onClose={() => setCabrilloOpen(false)}
+          onSave={(cabrillo) => void updateSettings({ ...settingsRef.current, cabrillo })}
         />
       ) : null}
       {settingsOpen ? (

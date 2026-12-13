@@ -1,3 +1,4 @@
+import { DEFAULT_CABRILLO } from "./cabrillo.ts";
 import type { Settings } from "./types.ts";
 
 const KEY = "signal-dx-settings";
@@ -15,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   eqsl: { username: "", password: "", qthNickname: "" },
   clublog: { token: "", callsign: "" },
   qrz: { username: "", password: "", apiKey: "", stationCall: "" },
+  cabrillo: { ...DEFAULT_CABRILLO },
 };
 
 function record(value: unknown): Record<string, unknown> {
@@ -53,6 +55,7 @@ export function settingsFromUnknown(value: unknown): Settings {
     eqsl: serviceFields(DEFAULT_SETTINGS.eqsl, parsed.eqsl),
     clublog: serviceFields(DEFAULT_SETTINGS.clublog, parsed.clublog),
     qrz: serviceFields(DEFAULT_SETTINGS.qrz, parsed.qrz),
+    cabrillo: serviceFields(DEFAULT_SETTINGS.cabrillo, parsed.cabrillo),
   };
 }
 

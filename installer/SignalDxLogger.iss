@@ -2,7 +2,7 @@
 ; Built by scripts\build-installer.ps1 from release\win-unpacked (electron-builder --win --dir).
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.3"
+  #define MyAppVersion "1.2.4"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\release\win-unpacked"

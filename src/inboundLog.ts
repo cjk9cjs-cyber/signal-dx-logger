@@ -45,7 +45,7 @@ function kept(existing: QslFlag, incoming: QslFlag): QslFlag {
 
 function keepFilled(saved: Qso, existing: Qso): void {
   const text = (value: string | null | undefined) => (value ?? "").trim();
-  const fields = ["name", "qth", "state", "grid", "country", "continent", "iota", "comment", "txPower", "myRig", "antenna", "operator", "myGrid", "rstSent", "rstRcvd", "band", "mode", "timeOff"] as const;
+  const fields = ["name", "qth", "state", "grid", "country", "continent", "iota", "comment", "txPower", "myRig", "antenna", "operator", "myGrid", "rstSent", "rstRcvd", "exchSent", "exchRcvd", "band", "mode", "timeOff"] as const;
   for (const field of fields) {
     if (!text(saved[field]) && text(existing[field])) saved[field] = existing[field];
   }
@@ -71,6 +71,8 @@ export function qsoFromRemote(remote: RemoteQso, settings: Settings, now = Date.
     mode: remote.mode.trim().toUpperCase(),
     rstSent: remote.rstSent.trim(),
     rstRcvd: remote.rstRcvd.trim(),
+    exchSent: "",
+    exchRcvd: "",
     name: remote.name.trim(),
     qth: "",
     grid: remote.grid.trim().toUpperCase(),

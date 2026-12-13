@@ -30,6 +30,8 @@ export function completeQso(qso: Qso): Qso {
     eqslRcvd: flag(qso.eqslRcvd),
     clublogSent: flag(qso.clublogSent),
     qrzSent: flag(qso.qrzSent),
+    exchSent: qso.exchSent ?? "",
+    exchRcvd: qso.exchRcvd ?? "",
     myRig: qso.myRig ?? "",
     antenna: qso.antenna ?? "",
   };

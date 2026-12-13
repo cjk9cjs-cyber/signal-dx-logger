@@ -31,6 +31,26 @@ export type QrzSettings = {
   stationCall: string;
 };
 
+export type CabrilloSettings = {
+  contest: string;
+  email: string;
+  location: string;
+  club: string;
+  operators: string;
+  categoryOperator: string;
+  categoryBand: string;
+  categoryMode: string;
+  categoryPower: string;
+  categoryAssisted: string;
+  categoryStation: string;
+  sentExchange: string;
+  receivedFrom: string;
+  soapbox: string;
+  dates: string;
+  startDate: string;
+  endDate: string;
+};
+
 export type Settings = {
   myCall: string;
   myGrid: string;
@@ -44,6 +64,7 @@ export type Settings = {
   eqsl: EqslSettings;
   clublog: ClublogSettings;
   qrz: QrzSettings;
+  cabrillo: CabrilloSettings;
 };
 
 export type Qso = {
@@ -57,6 +78,8 @@ export type Qso = {
   mode: string;
   rstSent: string;
   rstRcvd: string;
+  exchSent: string;
+  exchRcvd: string;
   name: string;
   qth: string;
   grid: string;
@@ -97,6 +120,8 @@ export type FormState = {
   mode: string;
   rstSent: string;
   rstRcvd: string;
+  exchSent: string;
+  exchRcvd: string;
   name: string;
   qth: string;
   grid: string;

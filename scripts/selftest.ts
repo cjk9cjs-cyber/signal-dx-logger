@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { adifHeaderFields, exportAdif, exportAdix, parseAdif, parseAdix } from "../src/adif.ts";
+import { DEFAULT_CABRILLO, exportCabrillo } from "../src/cabrillo.ts";
 import { bandForFreq, parseFreqMhz } from "../src/bands.ts";
 import { allEntities, lookupCall } from "../src/dxcc.ts";
 import { applyQrzToForm, emptyForm, formFromQso, qsoFromForm, reduceForm } from "../src/formLogic.ts";
@@ -176,6 +177,8 @@ function sample(partial: Partial<Qso>): Qso {
     mode: "SSB",
     rstSent: "59",
     rstRcvd: "59",
+    exchSent: "",
+    exchRcvd: "",
     name: "",
     qth: "",
     grid: "",
@@ -253,5 +256,43 @@ assert.equal(followUp.saved?.name, "Hiram Percy Maxim");
 assert.equal(followUp.saved?.qth, "Newington");
 assert.equal(followUp.saved?.grid, "FN31pr");
 assert.equal(followUp.saved?.id, "local");
+
+const cabrillo = exportCabrillo(
+  [
+    sample({ call: "W1AW", freq: 14.074, mode: "FT8", grid: "FN31", date: "2026-01-02", timeOn: "14:03", rstSent: "599", rstRcvd: "-15", exchRcvd: "" }),
+    sample({ call: "JA1ABC", freq: 7.074, mode: "CW", date: "2026-01-02", timeOn: "13:00", rstSent: "599", rstRcvd: "599", exchSent: "042", exchRcvd: "007" }),
+  ],
+  { ...DEFAULT_CABRILLO, contest: "ww digi", sentExchange: "EN52", receivedFrom: "exchange", email: "cj@example.com" },
+  { callsign: "K9CJS", name: "CJ Schmit", grid: "EN52" },
+);
+assert.equal(cabrillo.startsWith("START-OF-LOG: 3.0\r\n"), true);
+assert.equal(cabrillo.includes("CONTEST: WW-DIGI"), true);
+assert.equal(cabrillo.includes("CALLSIGN: K9CJS"), true);
+assert.equal(cabrillo.includes("QSO: 7074 CW 2026-01-02 1300 K9CJS 599 042 JA1ABC 599 007 0"), true);
+assert.equal(cabrillo.includes("QSO: 14074 DG 2026-01-02 1403 K9CJS 599 EN52 W1AW -15 FN31 0"), true);
+const ranged = exportCabrillo(
+  [
+    sample({ call: "W1AW", date: "2026-01-01", timeOn: "12:00" }),
+    sample({ call: "JA1ABC", date: "2026-01-02", timeOn: "12:00" }),
+    sample({ call: "K1ABC", date: "2026-01-03", timeOn: "12:00" }),
+  ],
+  { ...DEFAULT_CABRILLO, contest: "CQ-WW-CW", dates: "range", startDate: "2026-01-02", endDate: "2026-01-02" },
+  { callsign: "K9CJS", name: "CJ", grid: "EN52" },
+);
+assert.equal(ranged.includes("JA1ABC"), true);
+assert.equal(ranged.includes("W1AW"), false);
+assert.equal(ranged.includes("K1ABC"), false);
+const everyDay = exportCabrillo(
+  [
+    sample({ call: "W1AW", date: "2026-01-01", timeOn: "12:00" }),
+    sample({ call: "JA1ABC", date: "2026-01-03", timeOn: "12:00" }),
+  ],
+  { ...DEFAULT_CABRILLO, contest: "CQ-WW-CW", dates: "all", startDate: "2026-01-02", endDate: "2026-01-02" },
+  { callsign: "K9CJS", name: "CJ", grid: "EN52" },
+);
+assert.equal(everyDay.includes("W1AW"), true);
+assert.equal(everyDay.includes("JA1ABC"), true);
+assert.ok(cabrillo.indexOf("7074 CW") < cabrillo.indexOf("14074 DG"));
+assert.equal(cabrillo.trimEnd().endsWith("END-OF-LOG:"), true);
 
 console.log(`ok ${allEntities().length} entities, ${cases.length} callsigns`);

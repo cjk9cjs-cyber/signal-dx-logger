@@ -18,6 +18,7 @@ function installMenu() {
           submenu: [
             { label: "ADIF", accelerator: "Ctrl+E", click: () => send("export") },
             { label: "ADIX", accelerator: "Ctrl+Shift+E", click: () => send("export-adix") },
+            { label: "Cabrillo v3.0…", click: () => send("export-cabrillo") },
           ],
         },
         { type: "separator" },

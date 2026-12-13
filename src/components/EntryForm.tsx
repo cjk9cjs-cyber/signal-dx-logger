@@ -131,6 +131,12 @@ export function EntryForm({
         <Field label="RST in" htmlFor={`${uid}-rcvd`}>
           <input id={`${uid}-rcvd`} className="mono" value={form.rstRcvd} onChange={(event) => onChange({ rstRcvd: event.target.value })} />
         </Field>
+        <Field label="Sent exch" htmlFor={`${uid}-stx`}>
+          <input id={`${uid}-stx`} className="mono" value={form.exchSent} placeholder="Grid, section, or serial" onChange={(event) => onChange({ exchSent: event.target.value.toUpperCase() })} />
+        </Field>
+        <Field label="Rcvd exch" htmlFor={`${uid}-srx`}>
+          <input id={`${uid}-srx`} className="mono" value={form.exchRcvd} placeholder="Their exchange" onChange={(event) => onChange({ exchRcvd: event.target.value.toUpperCase() })} />
+        </Field>
 
         <Field label="Name" className="span-2" htmlFor={`${uid}-name`}>
           <input id={`${uid}-name`} value={form.name} onChange={(event) => onChange({ name: event.target.value })} />
