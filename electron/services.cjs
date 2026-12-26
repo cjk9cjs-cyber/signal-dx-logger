@@ -3,7 +3,7 @@ const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises")
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.2.6 (desktop logger)";
+const USER_AGENT = "SignalDX/1.2.7 (desktop logger)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -279,7 +279,7 @@ async function lotwUpload(body) {
   try {
     const file = join(dir, "upload.adi");
     await writeFile(file, adif, "utf8");
-    const args = ["-q", "-x", "-u", "-a", "compliant", "-d"];
+    const args = ["-q", "-x", "-u", "-a", body.resend ? "all" : "compliant", "-d"];
     const installed = await readCertificates();
     const certificate = callsign(body.certificate) || (installed.length === 1 ? installed[0].call : "");
     if (!certificate && installed.length > 1) {
@@ -427,7 +427,7 @@ function clublogReady(account) {
 }
 
 function clublogAgent(call) {
-  return `SignalDX/1.2.6 (${call})`;
+  return `SignalDX/1.2.7 (${call})`;
 }
 
 async function clublogFetch(account, path, options = {}) {

@@ -51,7 +51,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.6", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.7", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -600,7 +600,14 @@ export default function App() {
   async function resendLotw() {
     setLotwResending(true);
     try {
-      await sendService({ service: "lotw", action: "upload" }, true);
+      let remaining = liveQsos.current.filter((qso) => qso.lotwSent !== "Y" && qso.call && qso.date && qso.timeOn && qso.band && qso.mode);
+      for (let batch = 0; batch < 20 && remaining.length > 0; batch += 1) {
+        const outcome = await runOnline({ service: "lotw", action: "upload", resend: true }, settingsRef.current, remaining);
+        lastLotwMessage.current = await applyOutcome(outcome);
+        if (outcome.changed.length === 0) break;
+        const sent = new Set(outcome.changed.map((qso) => qso.id));
+        remaining = remaining.filter((qso) => !sent.has(qso.id));
+      }
       const count = unsentLotwCount();
       if (count === 0) {
         setLotwAlert(null);

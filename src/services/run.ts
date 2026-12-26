@@ -1,7 +1,7 @@
 import { adifHeaderFields, exportAdif, parseAdif } from "../adif.ts";
 import type { LotwSettings, Qso, Settings } from "../types.ts";
 import { postService } from "./client.ts";
-import { applyEqslInbox, applyLotwConfirmations, applyLotwUploads } from "./match.ts";
+import { applyEqslInbox, applyLotwConfirmations, applyLotwUploads, findQsoMatch } from "./match.ts";
 import { UPLOADS_ENABLED } from "../release.ts";
 
 const BATCH = 500;
@@ -54,6 +54,42 @@ function tail(message: string, left: number): string {
   return left > 0 ? `${message} ${left.toLocaleString()} more are still unsent.` : message;
 }
 
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function missingAtLotw(batch: Qso[], settings: Settings, call: string): Promise<{ missing: Qso[]; checked: boolean; reply: string }> {
+  const lotw = settings.lotw;
+  if (!lotw.username.trim() || !lotw.password) return { missing: batch, checked: false, reply: "" };
+  const since = batch.map((qso) => qso.date).sort()[0] || "";
+  let reply = "";
+  let missing = batch;
+  let checked = false;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (attempt > 0) await wait(attempt * 3000);
+    const result = await postService("/api/services/lotw/download", {
+      username: lotw.username.trim(),
+      password: lotw.password,
+      ownCall: call,
+      mode: "verify",
+      since,
+    });
+    reply = result.reply ?? "";
+    if (!result.ok) continue;
+    checked = true;
+    const remote = parseAdif(result.adif ?? "");
+    const used = new Set<string>();
+    const found = new Set<string>();
+    for (const record of remote) {
+      const hit = findQsoMatch(batch, record, used);
+      if (hit) found.add(hit.id);
+    }
+    missing = batch.filter((qso) => !found.has(qso.id));
+    if (missing.length === 0) return { missing, checked: true, reply };
+  }
+  return { missing, checked, reply };
+}
+
 export async function runOnline(action: ServiceAction, settings: Settings, qsos: Qso[]): Promise<ServiceOutcome> {
   if (action.action === "upload" && !UPLOADS_ENABLED) {
     return { message: "Uploads are off while Signal DX Logger is in development. Nothing was sent.", changed: [] };
@@ -89,8 +125,29 @@ async function runLotw(
       certificate: lotw.tqslCall,
       tqslPath: lotw.tqslPath,
       password: lotw.tqslPassword,
+      resend: Boolean(action.resend),
     });
     if (!result.ok) return { message: result.message, reply: result.reply, changed: [] };
+    const checked = await missingAtLotw(batch, settings, call);
+    const confirmed = batch.filter((qso) => !checked.missing.some((item) => item.id === qso.id));
+    if (!checked.checked) {
+      const needsLogin = !lotw.username.trim() || !lotw.password;
+      return {
+        message: needsLogin
+          ? "Trusted QSL uploaded the log, but the LoTW username and password are needed to confirm the QSO arrived. The contact was not marked sent."
+          : "Trusted QSL uploaded the log, but LoTW could not be checked. The contact was not marked sent.",
+        reply: checked.reply || result.reply,
+        changed: [],
+      };
+    }
+    if (checked.missing.length > 0) {
+      const names = checked.missing.map((qso) => qso.call).join(", ");
+      return {
+        message: `LoTW does not have ${names}. The ${checked.missing.length === 1 ? "contact was" : "contacts were"} not marked sent.`,
+        reply: checked.reply || result.reply,
+        changed: markSent(confirmed, confirmed.map((qso) => qso.id), "lotwSent", Boolean(action.resend)),
+      };
+    }
     const left = waiting.length - batch.length;
     return {
       message: action.resend
