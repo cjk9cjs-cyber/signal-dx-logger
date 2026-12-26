@@ -300,7 +300,7 @@ export function LogsDialog({
             />
             Back up databases automatically
           </label>
-          <p>A copy is saved when you close Signal DX Logger. Another copy is saved about 20 seconds after a database changes. The last 14 copies of each database are kept. Restore adds that copy as a new database and opens it.</p>
+          <p>A copy is saved when you close Signal DX Logbook. Another copy is saved about 20 seconds after a database changes. The last 14 copies of each database are kept. Restore adds that copy as a new database and opens it.</p>
           <strong>Automatic backup folder</strong>
           <div className="backup-folder">
             <span>{backupFolder || "The default folder on this computer"}</span>

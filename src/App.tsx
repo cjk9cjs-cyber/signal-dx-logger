@@ -51,7 +51,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.7", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.8", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -779,7 +779,7 @@ export default function App() {
       return;
     }
     if (!UPLOADS_ENABLED) {
-      setToast("Uploads are off while Signal DX Logger is in development. Nothing was sent.");
+      setToast("Uploads are off while Signal DX Logbook is in development. Nothing was sent.");
       return;
     }
     const ready = chosen.filter((qso) => qso.call && qso.date && qso.timeOn && qso.band && qso.mode);
@@ -941,7 +941,7 @@ export default function App() {
               type="button"
               className="update-badge"
               disabled={updateInfo.downloading}
-              title="A newer version of Signal DX Logger is available. Click to download and install."
+              title="A newer version of Signal DX Logbook is available. Click to download and install."
               onClick={() => {
                 void window.signalDx?.updates("install").then((next) => {
                   if (next) setUpdateInfo(next);
@@ -1050,7 +1050,7 @@ export default function App() {
           {updateInfo.updateAvailable
             ? updateInfo.downloading && updateInfo.status
               ? updateInfo.status
-              : `Update available: Signal DX Logger ${updateInfo.version} (click Update or Help → About)`
+              : `Update available: Signal DX Logbook ${updateInfo.version} (click Update or Help → About)`
             : ""}
         </span>
         <span>

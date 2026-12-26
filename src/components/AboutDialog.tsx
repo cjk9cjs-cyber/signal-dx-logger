@@ -7,12 +7,12 @@ const VERSION_DATE = "December 26, 2026";
 const DATE_CREATED = "November 28, 2026";
 const TAGLINE = "Windows ham radio logbook.";
 const ACKNOWLEDGMENTS =
-  "Signal DX Logger uses parts of other open amateur-radio projects:\n\n" +
+  "Signal DX Logbook uses parts of other open amateur-radio projects:\n\n" +
   "• ADIF — the Amateur Data Interchange Format, maintained by the ADIF Development Group.\n" +
   "• WSJT-X — the UDP logging packets (QSO Logged and Logged ADIF) by Joe Taylor, K1JT, and the WSJT Development Group.\n" +
   "• LoTW — confirmation status from ARRL Logbook of the World, using Trusted QSL on this computer.\n\n" +
   "Those projects remain the property of their respective authors and are subject " +
-  "to their own licenses. Signal DX Logger is not affiliated with or endorsed by the ADIF Development Group, WSJT-X, or the ARRL.";
+  "to their own licenses. Signal DX Logbook is not affiliated with or endorsed by the ADIF Development Group, WSJT-X, or the ARRL.";
 
 export function AboutDialog({
   info,
@@ -46,7 +46,7 @@ export function AboutDialog({
             Close
           </button>
         </div>
-        <p className="about-name">Signal DX Logger</p>
+        <p className="about-name">Signal DX Logbook</p>
         <dl className="about-meta">
           <dt>Creator</dt>
           <dd>{CREATOR}</dd>
@@ -61,7 +61,7 @@ export function AboutDialog({
             </button>
           </dd>
           <dt>Version</dt>
-          <dd>{info.currentVersion || "1.2.7"}</dd>
+          <dd>{info.currentVersion || "1.2.8"}</dd>
           <dt>Version date</dt>
           <dd>{VERSION_DATE}</dd>
           <dt>Date created</dt>
@@ -85,11 +85,11 @@ export function AboutDialog({
           </div>
         ) : null}
         <div className="service-actions">
-          <button type="button" className="ghost" disabled={info.checking || info.downloading} onClick={() => void onCheck()} title="Check GitHub Releases for a newer version of Signal DX Logger">
+          <button type="button" className="ghost" disabled={info.checking || info.downloading} onClick={() => void onCheck()} title="Check GitHub Releases for a newer version of Signal DX Logbook">
             Check for updates
           </button>
           {info.updateAvailable ? (
-            <button type="button" className="log-button" disabled={info.downloading} onClick={() => void onInstall()} title="Download the verified Setup installer, close Signal DX Logger, and launch the upgrade">
+            <button type="button" className="log-button" disabled={info.downloading} onClick={() => void onInstall()} title="Download the verified Setup installer, close Signal DX Logbook, and launch the upgrade">
               Download & install update
             </button>
           ) : null}
@@ -113,7 +113,7 @@ export function AboutDialog({
             Releases
           </button>
         </div>
-        <p className="about-docs">How to use Signal DX Logger covers logging, logbooks, ADIF and ADIX, QRZ, LoTW, and WSJT-X.</p>
+        <p className="about-docs">How to use Signal DX Logbook covers logging, logbooks, ADIF and ADIX, QRZ, LoTW, and WSJT-X.</p>
 
         <h3 className="about-heading">Acknowledgments</h3>
         <p className="about-ack">{ACKNOWLEDGMENTS}</p>

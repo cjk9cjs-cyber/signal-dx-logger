@@ -13,8 +13,8 @@ if (-not $Version) {
 }
 
 $unpacked = Join-Path $root "release\win-unpacked"
-if (-not (Test-Path (Join-Path $unpacked "Signal DX Logger.exe"))) {
-  throw "release\win-unpacked\Signal DX Logger.exe not found. Run electron-builder --win --dir first."
+if (-not (Test-Path (Join-Path $unpacked "Signal DX Logbook.exe"))) {
+  throw "release\win-unpacked\Signal DX Logbook.exe not found. Run electron-builder --win --dir first."
 }
 
 $candidates = @(

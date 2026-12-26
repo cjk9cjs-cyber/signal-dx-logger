@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>How to use Signal DX Logger</title>
+<title>How to use Signal DX Logbook</title>
 <style>
   @page { size: letter; margin: 0.7in 0.75in; }
   body { margin: 0; color: #102033; font: 11.5pt/1.45 "Segoe UI", sans-serif; }
@@ -17,11 +17,11 @@
 </style>
 </head>
 <body>
-<h1>How to use Signal DX Logger</h1>
+<h1>How to use Signal DX Logbook</h1>
 <p class="sub">Windows ham radio logbook. Contacts stay on this computer.</p>
 
 <h2>Install</h2>
-<p>Run <code>SignalDX-Logbook-Setup-1.2.7.exe</code>.</p>
+<p>Run <code>SignalDX-Logbook-Setup-1.2.8.exe</code>.</p>
 <ul>
   <li><strong>Install for me</strong> puts the logbook in your Windows account.</li>
   <li><strong>Install for anyone who uses this computer</strong> puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.</li>
@@ -52,7 +52,7 @@
 <p>Drag a column heading to move it. Drag the edge of a heading to change its width. The Flag column shows the flag of each contact's country. The × on a heading hides that column. Order, width, and which columns are visible are remembered the next time the logbook opens.</p>
 
 <h2>More than one logbook</h2>
-<p>The list on the left is the logbooks on this computer. The one that is open is marked <strong>Default</strong>. New contacts, imports, and lookups go into that logbook, and that logbook opens the next time you start Signal DX Logger.</p>
+<p>The list on the left is the logbooks on this computer. The one that is open is marked <strong>Default</strong>. New contacts, imports, and lookups go into that logbook, and that logbook opens the next time you start Signal DX Logbook.</p>
 <p>Click another name to make it the default. <strong>Rename</strong> changes the name. Double-click a name to rename it in the list. Creating a logbook adds it to the list and leaves the current one open.</p>
 <p><strong>File → Databases</strong> (<code>Ctrl+L</code>) is the same list, plus backup and database tools.</p>
 
@@ -71,21 +71,21 @@
 
 <h2>LoTW, eQSL, Club Log, and QRZ Logbook</h2>
 <p>Each service has its own tab under <strong>Logbook</strong>. Logins stay on this computer.</p>
-<p>A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. Export can also write a Cabrillo 3.0 contest file. Sent and received exchange are on the QSO entry, and the contest name and category are chosen when the file is written. Club Log uses an API token from Club Log Settings, then API. The Club Log website password is not used. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads. A contact is marked sent only after LoTW lists it. If an automatic LoTW upload does not go out, the logger shows the reason and offers Send now. To send a contact again, including one already marked sent, select it and choose <strong>Logbook → Send selected to LoTW</strong>, or right-click it and choose <strong>Send to LoTW</strong>.</p>
+<p>A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. Export can also write a Cabrillo 3.0 contest file. Sent and received exchange are on the QSO entry, and the contest name and category are chosen when the file is written. Club Log uses an API token from Club Log Settings, then API. The Club Log website password is not used. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads. A contact is marked sent only after LoTW lists it. If an automatic LoTW upload does not go out, the logbook shows the reason and offers Send now. To send a contact again, including one already marked sent, select it and choose <strong>Logbook → Send selected to LoTW</strong>, or right-click it and choose <strong>Send to LoTW</strong>.</p>
 <p>LoTW upload uses Trusted QSL on this PC. On the LoTW tab, <strong>Find TQSL</strong> locates <code>tqsl.exe</code>, and the station location and callsign certificate are read from the Trusted QSL folder on this computer. The private key folder is not read.</p>
 <p>LoTW download commands are listed separately: Test account, Upload unsent, Verify new uploads, Verify all uploads, Download new confirmations, and Download all confirmations. Download all uses the full LoTW history. Download new uses the last confirmation the logbook has already seen.</p>
 
 <h2>WSJT-X and other programs</h2>
 <p><strong>Logbook → Connections</strong> is where other programs on this computer exchange contacts with the open logbook.</p>
 <p><strong>UDP Receive</strong> listens on port <strong>2333</strong>. In WSJT-X, open File → Settings → Reporting, turn on <strong>N1MM Logger+ Broadcasts</strong>, and set the address to <code>127.0.0.1</code> and the port to <code>2333</code>. When you log a contact in WSJT-X, it is added to the open logbook.</p>
-<p><strong>UDP Send</strong> is port <strong>2331</strong> at <code>127.0.0.1</code>. Each contact you log in Signal DX Logger is forwarded there.</p>
+<p><strong>UDP Send</strong> is port <strong>2331</strong> at <code>127.0.0.1</code>. Each contact you log in Signal DX Logbook is forwarded there.</p>
 <p>The two ports have to be different. Passwords and API keys are not sent on either port.</p>
 
 <h2>Awards</h2>
 <p><strong>Awards</strong>, or <code>Ctrl+Shift+A</code>, shows DXCC and WAS. A green dot is confirmed on that band by paper QSL, LoTW, or eQSL. Amber is worked and not yet confirmed.</p>
 
 <h2>Copies of the log</h2>
-<p>A copy of each logbook is saved when you close Signal DX Logger, and again about 20 seconds after a logbook changes. The last 14 copies of each logbook are kept. Restore adds that copy as a new logbook and opens it.</p>
+<p>A copy of each logbook is saved when you close Signal DX Logbook, and again about 20 seconds after a logbook changes. The last 14 copies of each logbook are kept. Restore adds that copy as a new logbook and opens it.</p>
 <p><strong>File → Backup database</strong> writes a copy you choose. <strong>File → Restore database</strong> opens a copy as a new logbook.</p>
 <p><strong>Tools</strong> can check the database, compact it, or remove duplicate contacts. The copy with the most confirmations is the one that is kept.</p>
 </body>

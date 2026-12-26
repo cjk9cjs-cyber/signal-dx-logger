@@ -1,10 +1,10 @@
-# How to use Signal DX Logger
+# How to use Signal DX Logbook
 
-Signal DX Logger is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.7.
+Signal DX Logbook is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.8.
 
 ## Install
 
-Run `SignalDX-Logbook-Setup-1.2.7.exe`.
+Run `SignalDX-Logbook-Setup-1.2.8.exe`.
 
 - **Install for me** puts the logbook in your Windows account.
 - **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.
@@ -44,7 +44,7 @@ Drag a column heading to move it. Drag the edge of a heading to change its width
 
 ## More than one logbook
 
-The list on the left is the logbooks on this computer. The one that is open is marked **Default**. New contacts, imports, and lookups go into that logbook, and that logbook opens the next time you start Signal DX Logger.
+The list on the left is the logbooks on this computer. The one that is open is marked **Default**. New contacts, imports, and lookups go into that logbook, and that logbook opens the next time you start Signal DX Logbook.
 
 Click another name to make it the default. **Rename** changes the name. Double-click a name to rename it in the list. Creating a logbook adds it to the list and leaves the current one open.
 
@@ -71,7 +71,7 @@ The logbook API key on that same tab is only for sending the log to QRZ. It is n
 
 Each service has its own tab under **Logbook**. Logins stay on this computer.
 
-A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. Export can also write a Cabrillo 3.0 contest file. Sent and received exchange are on the QSO entry, and the contest name and category are chosen when the file is written. Club Log uses an API token from Club Log Settings, then API. The Club Log website password is not used. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads. A contact is marked sent only after LoTW lists it. If an automatic LoTW upload does not go out, the logger shows the reason and offers Send now. To send a contact again, including one already marked sent, select it and choose **Logbook → Send selected to LoTW**, or right-click it and choose **Send to LoTW**.
+A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. Export can also write a Cabrillo 3.0 contest file. Sent and received exchange are on the QSO entry, and the contest name and category are chosen when the file is written. Club Log uses an API token from Club Log Settings, then API. The Club Log website password is not used. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads. A contact is marked sent only after LoTW lists it. If an automatic LoTW upload does not go out, the logbook shows the reason and offers Send now. To send a contact again, including one already marked sent, select it and choose **Logbook → Send selected to LoTW**, or right-click it and choose **Send to LoTW**.
 
 LoTW upload uses Trusted QSL on this PC. On the LoTW tab, **Find TQSL** locates `tqsl.exe`, and the station location and callsign certificate are read from the Trusted QSL folder on this computer. The private key folder is not read.
 
@@ -92,7 +92,7 @@ Download all uses the full LoTW history. Download new uses the last confirmation
 
 **UDP Receive** listens on port **2333**. In WSJT-X, open File → Settings → Reporting, turn on **N1MM Logger+ Broadcasts**, and set the address to `127.0.0.1` and the port to `2333`. When you log a contact in WSJT-X, it is added to the open logbook.
 
-**UDP Send** is port **2331** at `127.0.0.1`. Each contact you log in Signal DX Logger is forwarded there.
+**UDP Send** is port **2331** at `127.0.0.1`. Each contact you log in Signal DX Logbook is forwarded there.
 
 The two ports have to be different. Passwords and API keys are not sent on either port.
 
@@ -102,7 +102,7 @@ The two ports have to be different. Passwords and API keys are not sent on eithe
 
 ## Copies of the log
 
-A copy of each logbook is saved when you close Signal DX Logger, and again about 20 seconds after a logbook changes. The last 14 copies of each logbook are kept. Restore adds that copy as a new logbook and opens it.
+A copy of each logbook is saved when you close Signal DX Logbook, and again about 20 seconds after a logbook changes. The last 14 copies of each logbook are kept. Restore adds that copy as a new logbook and opens it.
 
 **File → Backup database** writes a copy you choose. **File → Restore database** opens a copy as a new logbook.
 

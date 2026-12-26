@@ -92,7 +92,7 @@ async function missingAtLotw(batch: Qso[], settings: Settings, call: string): Pr
 
 export async function runOnline(action: ServiceAction, settings: Settings, qsos: Qso[]): Promise<ServiceOutcome> {
   if (action.action === "upload" && !UPLOADS_ENABLED) {
-    return { message: "Uploads are off while Signal DX Logger is in development. Nothing was sent.", changed: [] };
+    return { message: "Uploads are off while Signal DX Logbook is in development. Nothing was sent.", changed: [] };
   }
   if (action.service === "lotw") return runLotw(action, settings, qsos);
   if (action.service === "eqsl") return runEqsl(action, settings, qsos);

@@ -80,8 +80,8 @@ function installMenu() {
     {
       label: "Help",
       submenu: [
-        { label: "How to use Signal DX Logger", click: () => send("howto") },
-        { label: "About Signal DX Logger", click: () => send("about") },
+        { label: "How to use Signal DX Logbook", click: () => send("howto") },
+        { label: "About Signal DX Logbook", click: () => send("about") },
       ],
     },
   ];

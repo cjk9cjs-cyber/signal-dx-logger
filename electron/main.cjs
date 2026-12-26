@@ -8,6 +8,7 @@ const { handleService } = require("./services.cjs");
 const { checkForUpdatesOnStartup, handleUpdates, startUpdates } = require("./updates.cjs");
 
 const DEV_SERVER = "http://127.0.0.1:5173";
+app.setPath("userData", path.join(app.getPath("appData"), "signal-dx-logger"));
 if (process.platform === "win32") app.setAppUserModelId("com.signaldx.logger");
 const closeWaiters = new Map();
 let closeToken = 0;
@@ -177,7 +178,7 @@ function createWindow() {
     ...(placed ? { x: savedWindow.x, y: savedWindow.y } : {}),
     minWidth: 960,
     minHeight: 640,
-    title: "Signal DX Logger",
+    title: "Signal DX Logbook",
     icon: appIcon(),
     backgroundColor: "#0B1220",
     autoHideMenuBar: false,

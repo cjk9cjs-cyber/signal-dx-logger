@@ -102,7 +102,7 @@ function getJson(url) {
     const req = request(url, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": `SignalDXLogger/${app.getVersion()}`,
+        "User-Agent": `SignalDXLogbook/${app.getVersion()}`,
       },
     }, (response) => {
       const chunks = [];
@@ -210,7 +210,7 @@ function sha256File(file) {
 function downloadFile(url, destination, onProgress) {
   return new Promise((resolve, reject) => {
     const req = request(url, {
-      headers: { "User-Agent": `SignalDXLogger/${app.getVersion()}` },
+      headers: { "User-Agent": `SignalDXLogbook/${app.getVersion()}` },
     }, (response) => {
       if (response.statusCode && response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
         response.resume();
@@ -263,8 +263,8 @@ async function installUpdate() {
     buttons: ["Download and install", "Cancel"],
     defaultId: 0,
     cancelId: 1,
-    title: `Update to Signal DX Logger ${release.version}`,
-    message: `Download and install Signal DX Logger ${release.version}?`,
+    title: `Update to Signal DX Logbook ${release.version}`,
+    message: `Download and install Signal DX Logbook ${release.version}?`,
     detail: `Current version: ${app.getVersion()}\nThe installer will start and this logbook will close. Your logs stay on this computer.`,
   });
   if (choice.response !== 0) return snapshot();
@@ -274,13 +274,13 @@ async function installUpdate() {
   const partPath = `${finalPath}.part`;
   state.downloading = true;
   state.progress = 0;
-  state.status = `Downloading Signal DX Logger ${release.version}…`;
+  state.status = `Downloading Signal DX Logbook ${release.version}…`;
   publish();
   try {
     if (!(existsSync(finalPath) && release.installer.sha256 && (await sha256File(finalPath)) === release.installer.sha256.toLowerCase())) {
       await downloadFile(release.installer.url, partPath, (progress) => {
         state.progress = progress;
-        state.status = `Downloading Signal DX Logger ${release.version}… ${progress}%`;
+        state.status = `Downloading Signal DX Logbook ${release.version}… ${progress}%`;
         publish();
       });
       if (release.installer.sha256) {

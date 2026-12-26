@@ -250,7 +250,7 @@ export function SettingsDialog({
                       checked={settings.lotw.uploadMode !== "auto"}
                       onChange={() => patch({ lotw: { ...settings.lotw, uploadMode: "manual" } })}
                     />
-                    Upload to LoTW manually. Signal DX Logger asks before closing if contacts are not marked sent.
+                    Upload to LoTW manually. Signal DX Logbook asks before closing if contacts are not marked sent.
                   </label>
                   <label className="check-line">
                     <input

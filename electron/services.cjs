@@ -3,7 +3,7 @@ const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises")
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.2.7 (desktop logger)";
+const USER_AGENT = "SignalDX/1.2.8 (desktop logbook)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -427,7 +427,7 @@ function clublogReady(account) {
 }
 
 function clublogAgent(call) {
-  return `SignalDX/1.2.7 (${call})`;
+  return `SignalDX/1.2.8 (${call})`;
 }
 
 async function clublogFetch(account, path, options = {}) {
@@ -467,9 +467,9 @@ function clublogErrorMessage(result) {
   if (result.status === 429) {
     const seconds = Number(result.retryAfter || result.json?.error?.details?.retry_after);
     if (Number.isFinite(seconds) && seconds > 0) {
-      return `Club Log asked the logger to wait ${Math.ceil(seconds)} seconds before the next upload.`;
+      return `Club Log asked the logbook to wait ${Math.ceil(seconds)} seconds before the next upload.`;
     }
-    return "Club Log asked the logger to wait before the next upload.";
+    return "Club Log asked the logbook to wait before the next upload.";
   }
   return message || result.text || `Club Log returned ${result.status}.`;
 }

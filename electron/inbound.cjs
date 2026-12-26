@@ -333,7 +333,7 @@ async function handleHttp(request, response) {
   if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/status")) {
     sendJson(response, 200, {
       ok: true,
-      name: "Signal DX Logger",
+      name: "Signal DX Logbook",
       station: "/station",
       qso: "/qso",
       adif: "/adif",
