@@ -270,7 +270,7 @@ async function installUpdate() {
   if (choice.response !== 0) return snapshot();
   const folder = path.join(tmpdir(), "signal-dx-logger", "updates");
   mkdirSync(folder, { recursive: true });
-  const finalPath = path.join(folder, release.installer.name || "SignalDX-Logger-Setup.exe");
+  const finalPath = path.join(folder, release.installer.name || "SignalDX-Logbook-Setup.exe");
   const partPath = `${finalPath}.part`;
   state.downloading = true;
   state.progress = 0;

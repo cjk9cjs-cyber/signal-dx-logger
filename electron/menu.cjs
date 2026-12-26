@@ -57,6 +57,7 @@ function installMenu() {
       submenu: [
         { label: "Add QSO…", accelerator: "Ctrl+N", click: () => send("add-qso") },
         { label: "QRZ lookup", accelerator: "Ctrl+Shift+Q", click: () => send("qrz-lookup") },
+        { label: "Send selected to LoTW", click: () => send("lotw-selected") },
         { type: "separator" },
         { label: "Settings…", accelerator: "Ctrl+,", click: () => send("settings:station") },
         { type: "separator" },

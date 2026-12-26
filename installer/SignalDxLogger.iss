@@ -1,14 +1,14 @@
-; Signal DX Logger — Inno Setup script
+; Signal DX Logbook — Inno Setup script
 ; Built by scripts\build-installer.ps1 from release\win-unpacked (electron-builder --win --dir).
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.5"
+  #define MyAppVersion "1.2.6"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\release\win-unpacked"
 #endif
 
-#define MyAppName "Signal DX Logger"
+#define MyAppName "Signal DX Logbook"
 #define MyAppPublisher "SchmitForge Digital"
 #define MyAppURL "https://schmitforge.com"
 #define MyAppExeName "Signal DX Logger.exe"
@@ -29,7 +29,7 @@ DefaultDirName={code:DefaultLoggerDir}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir=..\release
-OutputBaseFilename=SignalDX-Logger-Setup-{#MyAppVersion}
+OutputBaseFilename=SignalDX-Logbook-Setup-{#MyAppVersion}
 SetupIconFile=..\electron\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
@@ -101,7 +101,7 @@ begin
   begin
     KeyPath := UninstallRoot + '\' + Keys[I];
     if (UninstallRoot + '\' + Keys[I]) = OwnUninstallKey then Continue;
-    if RegQueryStringValue(Root, KeyPath, 'DisplayName', Name) and (Pos('Signal DX Logger', Name) = 1) then
+    if RegQueryStringValue(Root, KeyPath, 'DisplayName', Name) and ((Pos('Signal DX Logger', Name) = 1) or (Pos('Signal DX Logbook', Name) = 1)) then
     begin
       if RegQueryStringValue(Root, KeyPath, 'UninstallString', Command) then
       begin
@@ -126,7 +126,7 @@ procedure InitializeWizard();
 begin
   if WizardSilent then Exit;
   if OldFound and (OldRoot = HKLM) then
-    MsgBox('This computer already has Signal DX Logger installed for all users. On the next page, choose "Install for anyone who uses this computer" so the update replaces that copy.', mbInformation, MB_OK);
+    MsgBox('This computer already has Signal DX Logbook installed for all users. On the next page, choose "Install for anyone who uses this computer" so the update replaces that copy.', mbInformation, MB_OK);
 end;
 
 function DefaultLoggerDir(Param: String): String;
@@ -134,7 +134,7 @@ begin
   if OldFound and (OldDir <> '') then
     Result := OldDir
   else
-    Result := ExpandConstant('{autopf}\Signal DX Logger');
+    Result := ExpandConstant('{autopf}\Signal DX Logbook');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

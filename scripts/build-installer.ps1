@@ -32,11 +32,12 @@ if (-not $iscc) {
 }
 
 $script = Join-Path $root "installer\SignalDxLogger.iss"
-Write-Host "Compiling Signal DX Logger $Version with $iscc" -ForegroundColor Green
+Write-Host "Compiling Signal DX Logbook $Version with $iscc" -ForegroundColor Green
 & $iscc "/DMyAppVersion=$Version" "/DSourceDir=$unpacked" $script
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
 
-$setup = Join-Path $root "release\SignalDX-Logger-Setup-$Version.exe"
+$setup = Join-Path $root "release\SignalDX-Logbook-Setup-$Version.exe"
 if (-not (Test-Path $setup)) { throw "Expected installer not found: $setup" }
+Copy-Item -LiteralPath $setup -Destination (Join-Path $root "release\SignalDX-Logbook-Setup.exe") -Force
 Copy-Item -LiteralPath $setup -Destination (Join-Path $root "release\SignalDX-Logger-Setup.exe") -Force
 Write-Host "Built $setup" -ForegroundColor Green

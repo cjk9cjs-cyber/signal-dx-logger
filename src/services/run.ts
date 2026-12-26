@@ -18,7 +18,7 @@ export function clublogDateTime(date: string, timeOn: string): string {
 }
 
 export type ServiceAction =
-  | { service: "lotw"; action: "test" | "upload" | "confirm" | "verify"; full?: boolean }
+  | { service: "lotw"; action: "test" | "upload" | "confirm" | "verify"; full?: boolean; resend?: boolean }
   | { service: "eqsl"; action: "test" | "upload" | "inbox" }
   | { service: "clublog"; action: "test" | "upload" }
   | { service: "qrz"; action: "test" | "upload" };
@@ -42,11 +42,11 @@ function stationCall(settings: Settings): string {
   return settings.myCall.trim().toUpperCase();
 }
 
-function markSent(qsos: Qso[], ids: string[], flag: "lotwSent" | "eqslSent" | "clublogSent" | "qrzSent"): Qso[] {
+function markSent(qsos: Qso[], ids: string[], flag: "lotwSent" | "eqslSent" | "clublogSent" | "qrzSent", again = false): Qso[] {
   const wanted = new Set(ids);
   const now = Date.now();
   return qsos
-    .filter((qso) => wanted.has(qso.id) && qso[flag] !== "Y")
+    .filter((qso) => wanted.has(qso.id) && (again || qso[flag] !== "Y"))
     .map((qso) => ({ ...qso, [flag]: "Y" as const, updatedAt: now }));
 }
 
@@ -73,8 +73,15 @@ async function runLotw(
   const call = lotw.ownCall.trim().toUpperCase() || stationCall(settings);
   if (action.action === "upload") {
     if (!call) return { message: "Set your callsign on the Station tab before uploading to LoTW.", changed: [] };
-    const waiting = pending(qsos, "lotwSent");
-    if (waiting.length === 0) return { message: "Every complete QSO is already marked sent to LoTW.", changed: [] };
+    const waiting = action.resend ? qsos.filter(ready) : pending(qsos, "lotwSent");
+    if (waiting.length === 0) {
+      return {
+        message: action.resend
+          ? "Those QSOs need a call, date, time, band, and mode before LoTW can take them."
+          : "Every complete QSO is already marked sent to LoTW.",
+        changed: [],
+      };
+    }
     const batch = waiting.slice(0, BATCH);
     const result = await postService("/api/services/lotw/upload", {
       adif: exportAdif(batch, { stationCall: call }),
@@ -84,10 +91,15 @@ async function runLotw(
       password: lotw.tqslPassword,
     });
     if (!result.ok) return { message: result.message, reply: result.reply, changed: [] };
+    const left = waiting.length - batch.length;
     return {
-      message: tail(result.message, waiting.length - batch.length),
+      message: action.resend
+        ? left > 0
+          ? `${result.message} ${left.toLocaleString()} more selected QSOs are still waiting.`
+          : result.message
+        : tail(result.message, left),
       reply: result.reply,
-      changed: markSent(batch, batch.map((qso) => qso.id), "lotwSent"),
+      changed: markSent(batch, batch.map((qso) => qso.id), "lotwSent", Boolean(action.resend)),
     };
   }
 

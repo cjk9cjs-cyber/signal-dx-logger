@@ -18,6 +18,7 @@ type LogTableProps = {
   onSelect: (qso: Qso, mods: { toggle: boolean; range: boolean }) => void;
   onEdit: (qso: Qso) => void;
   onLookup: () => void;
+  onLotw: () => void;
   onDelete: () => void;
   onClear: () => void;
   onAdd: () => void;
@@ -41,6 +42,7 @@ export function LogTable({
   onSelect,
   onEdit,
   onLookup,
+  onLotw,
   onDelete,
   onClear,
   onAdd,
@@ -407,6 +409,15 @@ export function LogTable({
           </button>
           <button
             type="button"
+            onClick={() => {
+              setMenu(null);
+              onLotw();
+            }}
+          >
+            {lotwMenuLabel(menu, qsos, selectedIds)}
+          </button>
+          <button
+            type="button"
             className="danger"
             onClick={() => {
               setMenu(null);
@@ -419,4 +430,11 @@ export function LogTable({
       ) : null}
     </section>
   );
+}
+
+function lotwMenuLabel(menu: { count: number; qso: Qso }, qsos: Qso[], selectedIds: string[]): string {
+  const chosen = menu.count > 1 ? qsos.filter((qso) => selectedIds.includes(qso.id)) : [menu.qso];
+  const again = chosen.length > 0 && chosen.every((qso) => qso.lotwSent === "Y");
+  if (menu.count > 1) return again ? `Resend ${menu.count} QSOs to LoTW` : `Send ${menu.count} QSOs to LoTW`;
+  return again ? "Resend to LoTW" : "Send to LoTW";
 }
