@@ -3,7 +3,7 @@ import type { UpdateStatus } from "../services/client.ts";
 const CREATOR = "CJ Schmit/SchmitForge Digital";
 const CALL = "K9CJS";
 const EMAIL = "cj.k9cjs@gmail.com";
-const VERSION_DATE = "December 5, 2026";
+const VERSION_DATE = "December 26, 2026";
 const DATE_CREATED = "November 28, 2026";
 const TAGLINE = "Windows ham radio logbook.";
 const ACKNOWLEDGMENTS =
@@ -61,7 +61,7 @@ export function AboutDialog({
             </button>
           </dd>
           <dt>Version</dt>
-          <dd>{info.currentVersion || "1.2.4"}</dd>
+          <dd>{info.currentVersion || "1.2.5"}</dd>
           <dt>Version date</dt>
           <dd>{VERSION_DATE}</dd>
           <dt>Date created</dt>

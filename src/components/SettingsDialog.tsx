@@ -259,7 +259,7 @@ export function SettingsDialog({
                       checked={settings.lotw.uploadMode === "auto"}
                       onChange={() => patch({ lotw: { ...settings.lotw, uploadMode: "auto" } })}
                     />
-                    Upload to LoTW automatically after a contact is logged.
+                    Upload to LoTW automatically after a contact is logged. If that upload does not go out, a warning offers to send it again.
                   </label>
                 </fieldset>
               </>

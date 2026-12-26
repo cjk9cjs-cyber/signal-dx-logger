@@ -51,7 +51,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.4", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.5", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -89,6 +89,8 @@ export default function App() {
   const [focusToken, setFocusToken] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmGroupDelete, setConfirmGroupDelete] = useState(false);
+  const [lotwAlert, setLotwAlert] = useState<{ count: number; message: string } | null>(null);
+  const [lotwResending, setLotwResending] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
@@ -548,9 +550,33 @@ export default function App() {
   const pushRunning = useRef(false);
   const pushAgain = useRef(false);
   const pushLotw = useRef(false);
+  const lastLotwMessage = useRef("");
+  const closingLotw = useRef(false);
 
   function unsentLotwCount(): number {
     return liveQsos.current.filter((qso) => qso.lotwSent !== "Y" && qso.call && qso.date && qso.timeOn && qso.band && qso.mode).length;
+  }
+
+  function queuedLotwUnsent(): number {
+    let count = 0;
+    for (const id of queuedPush.current) {
+      const qso = liveQsos.current.find((item) => item.id === id);
+      if (qso && qso.lotwSent !== "Y" && qso.call && qso.date && qso.timeOn && qso.band && qso.mode) count += 1;
+    }
+    return count;
+  }
+
+  function noteLotwAuto() {
+    if (closingLotw.current || settingsRef.current.lotw.uploadMode !== "auto") return;
+    const count = queuedLotwUnsent();
+    if (count === 0) {
+      setLotwAlert(null);
+      return;
+    }
+    setLotwAlert({
+      count,
+      message: lastLotwMessage.current || "LoTW did not send these contacts automatically.",
+    });
   }
 
   async function sendService(action: ServiceAction, all = false): Promise<boolean> {
@@ -559,6 +585,7 @@ export default function App() {
       const rows = all ? liveQsos.current : liveQsos.current.filter((qso) => queuedPush.current.has(qso.id));
       const outcome = await runOnline(action, settingsRef.current, rows);
       const message = await applyOutcome(outcome);
+      if (action.service === "lotw" && action.action === "upload") lastLotwMessage.current = message;
       if (outcome.changed.length === 0) {
         if (!/already marked sent|will not try again/i.test(message)) setToast(message);
         return sent || /already marked sent/i.test(message);
@@ -568,6 +595,24 @@ export default function App() {
       if (!/more are still unsent/i.test(message)) return true;
     }
     return sent;
+  }
+
+  async function resendLotw() {
+    setLotwResending(true);
+    try {
+      await sendService({ service: "lotw", action: "upload" }, true);
+      const count = unsentLotwCount();
+      if (count === 0) {
+        setLotwAlert(null);
+        return;
+      }
+      setLotwAlert({
+        count,
+        message: lastLotwMessage.current || "LoTW still did not accept the upload.",
+      });
+    } finally {
+      setLotwResending(false);
+    }
   }
 
   async function flushServices(includeLotw: boolean): Promise<boolean> {
@@ -606,6 +651,7 @@ export default function App() {
         const includeLotw = pushLotw.current;
         pushLotw.current = false;
         ok = (await flushServices(includeLotw)) && ok;
+        if (includeLotw) noteLotwAuto();
       } while (pushAgain.current);
     } finally {
       pushRunning.current = false;
@@ -641,7 +687,12 @@ export default function App() {
       flushLayout();
       if (!UPLOADS_ENABLED) return { manual: true, unsent: 0 };
       const manual = settingsRef.current.lotw.uploadMode !== "auto";
-      await flushPush.current(!manual);
+      closingLotw.current = true;
+      try {
+        await flushPush.current(!manual);
+      } finally {
+        closingLotw.current = false;
+      }
       return { manual, unsent: unsentLotwCount() };
     });
     const offUpload = bridge.onCloseUpload(async () => {
@@ -1073,6 +1124,22 @@ export default function App() {
           inbound={inbound}
           onInbound={changeInbound}
         />
+      ) : null}
+      {lotwAlert ? (
+        <div className="overlay" role="presentation">
+          <div className="dialog delete-confirm" role="dialog" aria-labelledby="lotw-alert-title" aria-describedby="lotw-alert-detail">
+            <div className="dialog-head">
+              <h2 id="lotw-alert-title">LoTW did not send</h2>
+            </div>
+            <p className="plain" id="lotw-alert-detail">
+              {lotwAlert.count.toLocaleString()} {lotwAlert.count === 1 ? "contact was" : "contacts were"} not sent to LoTW automatically. {lotwAlert.message}
+            </p>
+            <div className="delete-confirm-actions">
+              <button type="button" className="ghost" disabled={lotwResending} onClick={() => setLotwAlert(null)}>Close</button>
+              <button type="button" disabled={lotwResending} onClick={() => void resendLotw()}>{lotwResending ? "Sending…" : "Send now"}</button>
+            </div>
+          </div>
+        </div>
       ) : null}
       {confirmGroupDelete ? (
         <div className="overlay" role="presentation" onMouseDown={() => setConfirmGroupDelete(false)}>
