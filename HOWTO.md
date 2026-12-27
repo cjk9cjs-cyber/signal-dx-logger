@@ -1,10 +1,10 @@
 # How to use Signal DX Logbook
 
-Signal DX Logbook is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.8.
+Signal DX Logbook is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.9.
 
 ## Install
 
-Run `SignalDX-Logbook-Setup-1.2.8.exe`.
+Run `SignalDX-Logbook-Setup-1.2.9.exe`.
 
 - **Install for me** puts the logbook in your Windows account.
 - **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.

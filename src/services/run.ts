@@ -65,8 +65,11 @@ async function missingAtLotw(batch: Qso[], settings: Settings, call: string): Pr
   let reply = "";
   let missing = batch;
   let checked = false;
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    if (attempt > 0) await wait(attempt * 3000);
+  // LoTW often lists a new upload a couple of minutes later. Checking for only a few seconds
+  // makes a successful upload look missing, and the next auto try then hits a TQSL duplicate.
+  const waits = [0, 15000, 30000, 45000, 60000];
+  for (let attempt = 0; attempt < waits.length; attempt += 1) {
+    if (waits[attempt] > 0) await wait(waits[attempt]);
     const result = await postService("/api/services/lotw/download", {
       username: lotw.username.trim(),
       password: lotw.password,
@@ -119,16 +122,23 @@ async function runLotw(
       };
     }
     const batch = waiting.slice(0, BATCH);
-    const result = await postService("/api/services/lotw/upload", {
+    const upload = (resend: boolean) => postService("/api/services/lotw/upload", {
       adif: exportAdif(batch, { stationCall: call }),
       location: lotw.tqslLocation,
       certificate: lotw.tqslCall,
       tqslPath: lotw.tqslPath,
       password: lotw.tqslPassword,
-      resend: Boolean(action.resend),
+      resend,
     });
+    let result = await upload(Boolean(action.resend));
     if (!result.ok) return { message: result.message, reply: result.reply, changed: [] };
-    const checked = await missingAtLotw(batch, settings, call);
+    let checked = await missingAtLotw(batch, settings, call);
+    if (checked.checked && checked.missing.length > 0 && !action.resend) {
+      result = await upload(true);
+      if (!result.ok) return { message: result.message, reply: result.reply, changed: [] };
+      const recheck = await missingAtLotw(checked.missing, settings, call);
+      if (recheck.checked) checked = recheck;
+    }
     const confirmed = batch.filter((qso) => !checked.missing.some((item) => item.id === qso.id));
     if (!checked.checked) {
       const needsLogin = !lotw.username.trim() || !lotw.password;
@@ -143,7 +153,7 @@ async function runLotw(
     if (checked.missing.length > 0) {
       const names = checked.missing.map((qso) => qso.call).join(", ");
       return {
-        message: `LoTW does not have ${names}. The ${checked.missing.length === 1 ? "contact was" : "contacts were"} not marked sent.`,
+        message: `LoTW has not listed ${names} yet. The ${checked.missing.length === 1 ? "contact was" : "contacts were"} not marked sent.`,
         reply: checked.reply || result.reply,
         changed: markSent(confirmed, confirmed.map((qso) => qso.id), "lotwSent", Boolean(action.resend)),
       };

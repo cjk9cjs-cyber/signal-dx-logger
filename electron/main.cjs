@@ -18,7 +18,7 @@ function waitForClose(token) {
     const timer = setTimeout(() => {
       closeWaiters.delete(token);
       resolve(null);
-    }, 180_000);
+    }, 480_000);
     closeWaiters.set(token, (body) => {
       clearTimeout(timer);
       closeWaiters.delete(token);

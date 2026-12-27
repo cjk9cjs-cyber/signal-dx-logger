@@ -197,7 +197,7 @@ export function exportCabrillo(qsos: Qso[], header: CabrilloSettings, station: C
   const sentFallback = exchangeOf(header.sentExchange || station.grid);
   const lines = [
     `START-OF-LOG: ${CABRILLO_VERSION}`,
-    `CREATED-BY: Signal DX Logbook 1.2.8`,
+    `CREATED-BY: Signal DX Logbook 1.2.9`,
     contest ? `CONTEST: ${contest}` : "",
     call ? `CALLSIGN: ${call}` : "",
     `CATEGORY-OPERATOR: ${oneOf(header.categoryOperator, CATEGORY_OPERATORS, "SINGLE-OP")}`,

@@ -65,6 +65,7 @@ export type ApiResult = {
   ok: boolean;
   message: string;
   reply?: string;
+  duplicate?: boolean;
   adif?: string;
   sentIds?: string[];
   locations?: string[];

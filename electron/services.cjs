@@ -3,7 +3,7 @@ const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises")
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.2.8 (desktop logbook)";
+const USER_AGENT = "SignalDX/1.2.9 (desktop logbook)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -297,6 +297,17 @@ async function lotwUpload(body) {
     if (result.code === 0) {
       return { ok: true, message: "Trusted QSL signed the log and uploaded it to LoTW.", reply };
     }
+    // 8 = every QSO was already in the TQSL upload log. 9 = some were uploaded and some were skipped as duplicates.
+    if (result.code === 8 || result.code === 9) {
+      return {
+        ok: true,
+        duplicate: true,
+        message: result.code === 9
+          ? "Trusted QSL uploaded the new contacts. Some were already in its upload log."
+          : "Trusted QSL already had these contacts in its upload log.",
+        reply,
+      };
+    }
     return { ...fail(reply || `Trusted QSL exited with code ${result.code}.`), reply };
   } catch {
     return fail("Trusted QSL could not be started. Check that TQSL is installed.");
@@ -427,7 +438,7 @@ function clublogReady(account) {
 }
 
 function clublogAgent(call) {
-  return `SignalDX/1.2.8 (${call})`;
+  return `SignalDX/1.2.9 (${call})`;
 }
 
 async function clublogFetch(account, path, options = {}) {
