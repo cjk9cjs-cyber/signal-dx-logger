@@ -20,7 +20,7 @@ import { applyFcc, applyQrzToForm, emptyForm, formFromQso, qsoFromForm, reduceFo
 import { DEFAULT_SETTINGS } from "./settings.ts";
 import { flushLayout } from "./columns.ts";
 import { UPLOADS_ENABLED } from "./release.ts";
-import { runOnline, type ServiceAction } from "./services/run.ts";
+import { runOnline, type ServiceAction, type ServiceProgress } from "./services/run.ts";
 import { contactStatus } from "./status.ts";
 import type { FormState, Qso, Settings } from "./types.ts";
 
@@ -80,6 +80,7 @@ export default function App() {
     program: "",
   });
   const [toast, setToast] = useState("");
+  const [toastSticky, setToastSticky] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [qrzBusy, setQrzBusy] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -194,10 +195,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || toastSticky) return;
     const timer = window.setTimeout(() => setToast(""), 4200);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [toast, toastSticky]);
 
   useEffect(() => {
     if (editing) return;
@@ -538,11 +539,30 @@ export default function App() {
     return outcome.message;
   }
 
-  async function onService(action: ServiceAction): Promise<{ message: string; reply: string }> {
-    const outcome = await runOnline(action, settings, qsos);
-    const message = await applyOutcome(outcome);
+  function showLotwProgress(message: string) {
+    setToastSticky(true);
     setToast(message);
-    return { message, reply: outcome.reply ?? "" };
+  }
+
+  async function onService(action: ServiceAction, onProgress?: ServiceProgress): Promise<{ message: string; reply: string }> {
+    const lotwUpload = action.service === "lotw" && action.action === "upload";
+    if (lotwUpload) showLotwProgress("Uploading to LoTW with Trusted QSL…");
+    const progress: ServiceProgress | undefined = lotwUpload || onProgress
+      ? (message) => {
+        if (lotwUpload) showLotwProgress(message);
+        onProgress?.(message);
+      }
+      : undefined;
+    try {
+      const outcome = await runOnline(action, settings, qsos, progress);
+      const message = await applyOutcome(outcome);
+      setToastSticky(false);
+      setToast(message);
+      return { message, reply: outcome.reply ?? "" };
+    } catch (error) {
+      setToastSticky(false);
+      throw error;
+    }
   }
 
   const queuedPush = useRef(new Set<string>());
@@ -583,7 +603,14 @@ export default function App() {
     let sent = false;
     for (let batch = 0; batch < 20; batch += 1) {
       const rows = all ? liveQsos.current : liveQsos.current.filter((qso) => queuedPush.current.has(qso.id));
-      const outcome = await runOnline(action, settingsRef.current, rows);
+      const lotwUpload = action.service === "lotw" && action.action === "upload";
+      if (lotwUpload) showLotwProgress("Uploading to LoTW with Trusted QSL…");
+      let outcome;
+      try {
+        outcome = await runOnline(action, settingsRef.current, rows, lotwUpload ? showLotwProgress : undefined);
+      } finally {
+        if (lotwUpload) setToastSticky(false);
+      }
       const message = await applyOutcome(outcome);
       if (action.service === "lotw" && action.action === "upload") lastLotwMessage.current = message;
       if (outcome.changed.length === 0) {
@@ -602,7 +629,9 @@ export default function App() {
     try {
       let remaining = liveQsos.current.filter((qso) => qso.lotwSent !== "Y" && qso.call && qso.date && qso.timeOn && qso.band && qso.mode);
       for (let batch = 0; batch < 20 && remaining.length > 0; batch += 1) {
-        const outcome = await runOnline({ service: "lotw", action: "upload", resend: true }, settingsRef.current, remaining);
+        showLotwProgress("Uploading to LoTW with Trusted QSL…");
+        const outcome = await runOnline({ service: "lotw", action: "upload", resend: true }, settingsRef.current, remaining, showLotwProgress);
+        setToastSticky(false);
         lastLotwMessage.current = await applyOutcome(outcome);
         if (outcome.changed.length === 0) break;
         const sent = new Set(outcome.changed.map((qso) => qso.id));
@@ -618,6 +647,7 @@ export default function App() {
         message: lastLotwMessage.current || "LoTW still did not accept the upload.",
       });
     } finally {
+      setToastSticky(false);
       setLotwResending(false);
     }
   }
@@ -787,16 +817,21 @@ export default function App() {
       setToast("Those QSOs need a call, date, time, band, and mode before LoTW can take them.");
       return;
     }
-    setToast(ready.length === 1 ? `Sending ${ready[0].call} to LoTW…` : `Sending ${ready.length.toLocaleString()} QSOs to LoTW…`);
+    showLotwProgress(ready.length === 1 ? `Sending ${ready[0].call} to LoTW…` : `Sending ${ready.length.toLocaleString()} QSOs to LoTW…`);
     let remaining = ready;
     let message = "";
-    for (let batch = 0; batch < 20 && remaining.length > 0; batch += 1) {
-      const outcome = await runOnline({ service: "lotw", action: "upload", resend: true }, settingsRef.current, remaining);
-      message = await applyOutcome(outcome);
-      if (outcome.changed.length === 0) break;
-      const sent = new Set(outcome.changed.map((qso) => qso.id));
-      remaining = remaining.filter((qso) => !sent.has(qso.id));
-      if (!/still waiting/i.test(message)) break;
+    try {
+      for (let batch = 0; batch < 20 && remaining.length > 0; batch += 1) {
+        const outcome = await runOnline({ service: "lotw", action: "upload", resend: true }, settingsRef.current, remaining, showLotwProgress);
+        setToastSticky(false);
+        message = await applyOutcome(outcome);
+        if (outcome.changed.length === 0) break;
+        const sent = new Set(outcome.changed.map((qso) => qso.id));
+        remaining = remaining.filter((qso) => !sent.has(qso.id));
+        if (!/still waiting/i.test(message)) break;
+      }
+    } finally {
+      setToastSticky(false);
     }
     const skipped = chosen.length - ready.length;
     setToast(skipped > 0 ? `${message} ${skipped.toLocaleString()} selected ${skipped === 1 ? "QSO was" : "QSOs were"} missing a call, date, time, band, or mode.` : message);

@@ -30,6 +30,8 @@ export type ServiceOutcome = {
   lotw?: Partial<LotwSettings>;
 };
 
+export type ServiceProgress = (message: string) => void;
+
 function ready(qso: Qso): boolean {
   return Boolean(qso.call && qso.date && qso.timeOn && qso.band && qso.mode);
 }
@@ -58,7 +60,12 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function missingAtLotw(batch: Qso[], settings: Settings, call: string): Promise<{ missing: Qso[]; checked: boolean; reply: string }> {
+async function missingAtLotw(
+  batch: Qso[],
+  settings: Settings,
+  call: string,
+  onProgress?: ServiceProgress,
+): Promise<{ missing: Qso[]; checked: boolean; reply: string }> {
   const lotw = settings.lotw;
   if (!lotw.username.trim() || !lotw.password) return { missing: batch, checked: false, reply: "" };
   const since = batch.map((qso) => qso.date).sort()[0] || "";
@@ -69,7 +76,12 @@ async function missingAtLotw(batch: Qso[], settings: Settings, call: string): Pr
   // makes a successful upload look missing, and the next auto try then hits a TQSL duplicate.
   const waits = [0, 15000, 30000, 45000, 60000];
   for (let attempt = 0; attempt < waits.length; attempt += 1) {
-    if (waits[attempt] > 0) await wait(waits[attempt]);
+    if (waits[attempt] > 0) {
+      onProgress?.("Waiting for LoTW to list the contact. This can take a couple of minutes. Leave this open.");
+      await wait(waits[attempt]);
+    } else {
+      onProgress?.("Checking LoTW for the uploaded contact…");
+    }
     const result = await postService("/api/services/lotw/download", {
       username: lotw.username.trim(),
       password: lotw.password,
@@ -93,11 +105,11 @@ async function missingAtLotw(batch: Qso[], settings: Settings, call: string): Pr
   return { missing, checked, reply };
 }
 
-export async function runOnline(action: ServiceAction, settings: Settings, qsos: Qso[]): Promise<ServiceOutcome> {
+export async function runOnline(action: ServiceAction, settings: Settings, qsos: Qso[], onProgress?: ServiceProgress): Promise<ServiceOutcome> {
   if (action.action === "upload" && !UPLOADS_ENABLED) {
     return { message: "Uploads are off while Signal DX Logbook is in development. Nothing was sent.", changed: [] };
   }
-  if (action.service === "lotw") return runLotw(action, settings, qsos);
+  if (action.service === "lotw") return runLotw(action, settings, qsos, onProgress);
   if (action.service === "eqsl") return runEqsl(action, settings, qsos);
   if (action.service === "clublog") return runClublog(action, settings, qsos);
   return runQrz(action, settings, qsos);
@@ -107,6 +119,7 @@ async function runLotw(
   action: Extract<ServiceAction, { service: "lotw" }>,
   settings: Settings,
   qsos: Qso[],
+  onProgress?: ServiceProgress,
 ): Promise<ServiceOutcome> {
   const lotw = settings.lotw;
   const call = lotw.ownCall.trim().toUpperCase() || stationCall(settings);
@@ -130,13 +143,15 @@ async function runLotw(
       password: lotw.tqslPassword,
       resend,
     });
+    onProgress?.("Uploading to LoTW with Trusted QSL…");
     let result = await upload(Boolean(action.resend));
     if (!result.ok) return { message: result.message, reply: result.reply, changed: [] };
-    let checked = await missingAtLotw(batch, settings, call);
+    let checked = await missingAtLotw(batch, settings, call, onProgress);
     if (checked.checked && checked.missing.length > 0 && !action.resend) {
+      onProgress?.("LoTW has not listed the contact yet. Sending it again…");
       result = await upload(true);
       if (!result.ok) return { message: result.message, reply: result.reply, changed: [] };
-      const recheck = await missingAtLotw(checked.missing, settings, call);
+      const recheck = await missingAtLotw(checked.missing, settings, call, onProgress);
       if (recheck.checked) checked = recheck;
     }
     const confirmed = batch.filter((qso) => !checked.missing.some((item) => item.id === qso.id));

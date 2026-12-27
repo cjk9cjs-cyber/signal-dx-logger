@@ -56,7 +56,7 @@ export function SettingsDialog({
   onChange: (settings: Settings) => void;
   onClose: () => void;
   onClear: () => void;
-  onAction: (action: ServiceAction) => Promise<{ message: string; reply: string }>;
+  onAction: (action: ServiceAction, onProgress?: (message: string) => void) => Promise<{ message: string; reply: string }>;
   initialTab?: Tab;
   inbound: InboundView;
   onInbound: (next: {
@@ -71,6 +71,7 @@ export function SettingsDialog({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [phrase, setPhrase] = useState("");
   const [busy, setBusy] = useState("");
+  const [progress, setProgress] = useState("");
   const [result, setResult] = useState("");
   const [lotwLog, setLotwLog] = useState("");
   const lotwLogRef = useRef<HTMLPreElement>(null);
@@ -96,9 +97,12 @@ export function SettingsDialog({
 
   async function run(action: ServiceAction) {
     setBusy(`${action.service}-${action.action}`);
+    setProgress(action.service === "lotw" && action.action === "upload"
+      ? "Uploading to LoTW with Trusted QSL…"
+      : "Working…");
     setResult("");
     try {
-      const report = await onAction(action);
+      const report = await onAction(action, setProgress);
       setResult(report.message);
       if (action.service === "lotw") {
         const stamp = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -109,6 +113,7 @@ export function SettingsDialog({
       setResult("That request failed.");
     } finally {
       setBusy("");
+      setProgress("");
     }
   }
 
@@ -225,6 +230,7 @@ export function SettingsDialog({
             copy="Uploads use Trusted QSL on this computer. Downloads use your LoTW website login."
             unsent={unsent.lotw}
             busy={busy}
+            progress={progress}
             result={result}
             fields={
               <>
@@ -525,6 +531,7 @@ function ServicePanel({
   copy,
   unsent,
   busy,
+  progress,
   result,
   fields,
   note,
@@ -533,6 +540,7 @@ function ServicePanel({
   copy: string;
   unsent: number;
   busy: string;
+  progress?: string;
   result: string;
   fields: ReactNode;
   note?: string;
@@ -543,8 +551,8 @@ function ServicePanel({
       <p className="plain">{copy} Credentials stay on this computer. {unsent.toLocaleString()} not marked sent.</p>
       <div className="settings-grid">{fields}</div>
       {note ? <p className="plain note">{note}</p> : null}
+      {busy ? <p className="service-result">{progress || "Working…"}</p> : null}
       <div className="service-actions">{actions}</div>
-      {busy ? <p className="plain note">Working…</p> : null}
       {result ? <p className="service-result">{result}</p> : null}
     </>
   );
