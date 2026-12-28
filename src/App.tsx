@@ -51,7 +51,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.9", checkOnStartup: true });
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus>({ ok: true, currentVersion: "1.2.10", checkOnStartup: true });
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("station");
   const importRef = useRef<HTMLInputElement>(null);
   const commands = useRef<(command: string) => void>(() => {});
@@ -657,6 +657,7 @@ export default function App() {
     let ok = true;
     if (current.eqsl.username.trim() && current.eqsl.password) ok = (await sendService({ service: "eqsl", action: "upload" })) && ok;
     if (current.clublog.token.trim()) ok = (await sendService({ service: "clublog", action: "upload" })) && ok;
+    if (current.qslshack.apiKey.trim() && current.qslshack.stationId.trim()) ok = (await sendService({ service: "qslshack", action: "upload" })) && ok;
     if (current.qrz.apiKey.trim()) ok = (await sendService({ service: "qrz", action: "upload" })) && ok;
     if (includeLotw) ok = (await sendService({ service: "lotw", action: "upload" })) && ok;
     const lotwAuto = current.lotw.uploadMode === "auto";
@@ -668,9 +669,10 @@ export default function App() {
       }
       const eqslDone = !(current.eqsl.username.trim() && current.eqsl.password) || qso.eqslSent === "Y";
       const clubDone = !current.clublog.token.trim() || qso.clublogSent === "Y";
+      const shackDone = !(current.qslshack.apiKey.trim() && current.qslshack.stationId.trim()) || qso.qslshackSent === "Y";
       const qrzDone = !current.qrz.apiKey.trim() || qso.qrzSent === "Y";
       const lotwDone = includeLotw ? qso.lotwSent === "Y" : !lotwAuto || qso.lotwSent === "Y";
-      if (eqslDone && clubDone && qrzDone && lotwDone) queuedPush.current.delete(id);
+      if (eqslDone && clubDone && shackDone && qrzDone && lotwDone) queuedPush.current.delete(id);
     }
     return ok;
   }
@@ -837,6 +839,37 @@ export default function App() {
     setToast(skipped > 0 ? `${message} ${skipped.toLocaleString()} selected ${skipped === 1 ? "QSO was" : "QSOs were"} missing a call, date, time, band, or mode.` : message);
   }
 
+  async function sendSelectedQslShack() {
+    const ids = selectedIds.length > 0 ? selectedIds : editing ? [editing.id] : [];
+    const chosen = liveQsos.current.filter((qso) => ids.includes(qso.id));
+    if (chosen.length === 0) {
+      setToast("Select one or more QSOs first. Ctrl+click or Shift+click selects a group.");
+      return;
+    }
+    if (!UPLOADS_ENABLED) {
+      setToast("Uploads are off while Signal DX Logbook is in development. Nothing was sent.");
+      return;
+    }
+    const ready = chosen.filter((qso) => qso.call && qso.date && qso.timeOn && qso.band && qso.mode);
+    if (ready.length === 0) {
+      setToast("Those QSOs need a call, date, time, band, and mode before QSL Shack can take them.");
+      return;
+    }
+    setToast(ready.length === 1 ? `Sending ${ready[0].call} to QSL Shack…` : `Sending ${ready.length.toLocaleString()} QSOs to QSL Shack…`);
+    let remaining = ready;
+    let message = "";
+    for (let batch = 0; batch < 20 && remaining.length > 0; batch += 1) {
+      const outcome = await runOnline({ service: "qslshack", action: "upload", selected: true }, settingsRef.current, remaining);
+      message = await applyOutcome(outcome);
+      if (outcome.changed.length === 0) break;
+      const sent = new Set(outcome.changed.map((qso) => qso.id));
+      remaining = remaining.filter((qso) => !sent.has(qso.id));
+      if (!/more are still unsent/i.test(message)) break;
+    }
+    const skipped = chosen.length - ready.length;
+    setToast(skipped > 0 ? `${message} ${skipped.toLocaleString()} selected ${skipped === 1 ? "QSO was" : "QSOs were"} missing a call, date, time, band, or mode.` : message);
+  }
+
   commands.current = (command: string) => {
     if (command === "howto") {
       void window.signalDx?.updates("open-howto");
@@ -859,6 +892,10 @@ export default function App() {
     }
     if (command === "lotw-selected") {
       void resendSelectedLotw();
+      return;
+    }
+    if (command === "qslshack-selected") {
+      void sendSelectedQslShack();
       return;
     }
     if (command === "logs") {
@@ -884,7 +921,7 @@ export default function App() {
     }
     if (command.startsWith("settings:")) {
       const tab = command.slice("settings:".length);
-      if (tab === "station" || tab === "lotw" || tab === "eqsl" || tab === "clublog" || tab === "qrz" || tab === "connect") {
+      if (tab === "station" || tab === "lotw" || tab === "eqsl" || tab === "clublog" || tab === "qslshack" || tab === "qrz" || tab === "connect") {
         setSettingsTab(tab);
         setSettingsOpen(true);
         setLogsOpen(false);
@@ -1059,6 +1096,7 @@ export default function App() {
           onEdit={editQso}
           onLookup={() => void lookupSelected()}
           onLotw={() => void resendSelectedLotw()}
+          onQslShack={() => void sendSelectedQslShack()}
           onDelete={() => {
             if (selectedIds.length === 0 && !editing) {
               setToast("Select one or more QSOs first.");
@@ -1192,6 +1230,7 @@ export default function App() {
             lotw: qsos.filter((qso) => qso.lotwSent !== "Y").length,
             eqsl: qsos.filter((qso) => qso.eqslSent !== "Y").length,
             clublog: qsos.filter((qso) => qso.clublogSent !== "Y").length,
+            qslshack: qsos.filter((qso) => qso.qslshackSent !== "Y").length,
             qrz: qsos.filter((qso) => qso.qrzSent !== "Y").length,
           }}
           onChange={updateSettings}

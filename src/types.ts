@@ -24,6 +24,11 @@ export type ClublogSettings = {
   callsign: string;
 };
 
+export type QslShackSettings = {
+  apiKey: string;
+  stationId: string;
+};
+
 export type QrzSettings = {
   username: string;
   password: string;
@@ -63,6 +68,7 @@ export type Settings = {
   lotw: LotwSettings;
   eqsl: EqslSettings;
   clublog: ClublogSettings;
+  qslshack: QslShackSettings;
   qrz: QrzSettings;
   cabrillo: CabrilloSettings;
 };
@@ -97,6 +103,7 @@ export type Qso = {
   eqslSent: QslFlag;
   eqslRcvd: QslFlag;
   clublogSent: QslFlag;
+  qslshackSent: QslFlag;
   qrzSent: QslFlag;
   txPower: string;
   myRig: string;

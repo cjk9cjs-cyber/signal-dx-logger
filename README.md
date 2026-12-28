@@ -13,7 +13,7 @@ npm run dev
 
 `npm run dev` opens the desktop window. `npm run dist` builds the Windows installer when the app is ready to ship.
 
-Import and export ADIF so the log can move to another logging program. Settings holds the station, plus LoTW, eQSL, Club Log, and QRZ. LoTW download checks that account and marks QSOs it has accepted or confirmed. LoTW upload uses Trusted QSL installed on this PC.
+Import and export ADIF so the log can move to another logging program. Settings holds the station, plus LoTW, eQSL, Club Log, QSL Shack, and QRZ. LoTW download checks that account and marks QSOs it has accepted or confirmed. LoTW upload uses Trusted QSL installed on this PC.
 
 Other programs on this computer can use the open log. Settings, Connect is on by default. WSJT-X style UDP (QSO Logged and Logged ADIF) listens on `127.0.0.1:2237`. Any other program can use HTTP on `127.0.0.1:7701`:
 

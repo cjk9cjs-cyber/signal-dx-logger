@@ -29,6 +29,7 @@ export function completeQso(qso: Qso): Qso {
     eqslSent: flag(qso.eqslSent),
     eqslRcvd: flag(qso.eqslRcvd),
     clublogSent: flag(qso.clublogSent),
+    qslshackSent: flag(qso.qslshackSent),
     qrzSent: flag(qso.qrzSent),
     exchSent: qso.exchSent ?? "",
     exchRcvd: qso.exchRcvd ?? "",

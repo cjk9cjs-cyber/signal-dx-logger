@@ -6,6 +6,7 @@ import { UPLOADS_ENABLED } from "../release.ts";
 
 const BATCH = 500;
 const CLUBLOG_BATCH = 100;
+const QSLSHACK_BATCH = 20;
 
 export function clublogDateTime(date: string, timeOn: string): string {
   const day = date.replaceAll("-", "");
@@ -21,6 +22,7 @@ export type ServiceAction =
   | { service: "lotw"; action: "test" | "upload" | "confirm" | "verify"; full?: boolean; resend?: boolean }
   | { service: "eqsl"; action: "test" | "upload" | "inbox" }
   | { service: "clublog"; action: "test" | "upload" }
+  | { service: "qslshack"; action: "test" | "upload"; selected?: boolean }
   | { service: "qrz"; action: "test" | "upload" };
 
 export type ServiceOutcome = {
@@ -36,7 +38,7 @@ function ready(qso: Qso): boolean {
   return Boolean(qso.call && qso.date && qso.timeOn && qso.band && qso.mode);
 }
 
-function pending(qsos: Qso[], flag: "lotwSent" | "eqslSent" | "clublogSent" | "qrzSent"): Qso[] {
+function pending(qsos: Qso[], flag: "lotwSent" | "eqslSent" | "clublogSent" | "qslshackSent" | "qrzSent"): Qso[] {
   return qsos.filter((qso) => qso[flag] !== "Y" && ready(qso));
 }
 
@@ -44,7 +46,7 @@ function stationCall(settings: Settings): string {
   return settings.myCall.trim().toUpperCase();
 }
 
-function markSent(qsos: Qso[], ids: string[], flag: "lotwSent" | "eqslSent" | "clublogSent" | "qrzSent", again = false): Qso[] {
+function markSent(qsos: Qso[], ids: string[], flag: "lotwSent" | "eqslSent" | "clublogSent" | "qslshackSent" | "qrzSent", again = false): Qso[] {
   const wanted = new Set(ids);
   const now = Date.now();
   return qsos
@@ -112,6 +114,7 @@ export async function runOnline(action: ServiceAction, settings: Settings, qsos:
   if (action.service === "lotw") return runLotw(action, settings, qsos, onProgress);
   if (action.service === "eqsl") return runEqsl(action, settings, qsos);
   if (action.service === "clublog") return runClublog(action, settings, qsos);
+  if (action.service === "qslshack") return runQslShack(action, settings, qsos);
   return runQrz(action, settings, qsos);
 }
 
@@ -302,6 +305,46 @@ async function runClublog(
   const changed = markSent(batch, sentIds, "clublogSent");
   const left = sentIds.length === batch.length ? waiting.length - batch.length : 0;
   return { message: tail(result.message, left), changed };
+}
+
+async function runQslShack(
+  action: Extract<ServiceAction, { service: "qslshack" }>,
+  settings: Settings,
+  qsos: Qso[],
+): Promise<ServiceOutcome> {
+  const shack = settings.qslshack;
+  if (!shack.apiKey.trim()) {
+    return { message: "Paste the QSL Shack API key. In QSL Shack open Logbook Settings, then Logging Software, and make a key.", changed: [] };
+  }
+  if (!/^\d+$/.test(shack.stationId.trim())) {
+    return { message: "Enter the Station ID shown beside that QSL Shack logbook.", changed: [] };
+  }
+  if (action.action === "test") {
+    const result = await postService("/api/services/qslshack/test", {
+      key: shack.apiKey.trim(),
+      stationId: shack.stationId.trim(),
+    });
+    return { message: result.message, changed: [] };
+  }
+  const call = stationCall(settings);
+  if (!call) return { message: "Set your callsign on the Station tab before sending to QSL Shack.", changed: [] };
+  const waiting = action.selected ? qsos.filter((qso) => ready(qso)) : pending(qsos, "qslshackSent");
+  if (waiting.length === 0) {
+    return {
+      message: action.selected
+        ? "Those QSOs need a call, date, time, band, and mode before QSL Shack can take them."
+        : "Every complete QSO is already marked sent to QSL Shack.",
+      changed: [],
+    };
+  }
+  const batch = waiting.slice(0, QSLSHACK_BATCH);
+  const result = await postService("/api/services/qslshack/upload", {
+    key: shack.apiKey.trim(),
+    stationId: shack.stationId.trim(),
+    records: batch.map((qso) => ({ id: qso.id, adif: exportAdif([qso], { stationCall: call }) })),
+  });
+  const changed = markSent(batch, result.sentIds ?? [], "qslshackSent", Boolean(action.selected));
+  return { message: tail(result.message, waiting.length - batch.length), changed };
 }
 
 async function runQrz(

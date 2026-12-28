@@ -3,7 +3,7 @@ const { access, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises")
 const { homedir, tmpdir } = require("node:os");
 const { basename, delimiter, join } = require("node:path");
 
-const USER_AGENT = "SignalDX/1.2.9 (desktop logbook)";
+const USER_AGENT = "SignalDX/1.2.10 (desktop logbook)";
 
 function str(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -438,7 +438,7 @@ function clublogReady(account) {
 }
 
 function clublogAgent(call) {
-  return `SignalDX/1.2.9 (${call})`;
+  return `SignalDX/1.2.10 (${call})`;
 }
 
 async function clublogFetch(account, path, options = {}) {
@@ -750,6 +750,155 @@ async function qrzUpload(body) {
   };
 }
 
+function qslshackAccount(body) {
+  return { key: str(body.key), stationId: str(body.stationId) };
+}
+
+function qslshackReady(account) {
+  if (!account.key) return fail("Paste the QSL Shack API key. In QSL Shack open Logbook Settings, then Logging Software, and make a key.");
+  if (!/^\d+$/.test(account.stationId)) return fail("Enter the Station ID shown beside that QSL Shack logbook.");
+  return null;
+}
+
+async function qslshackFetch(path, options = {}) {
+  const response = await fetch(`https://qslshack.com/api${path}`, {
+    method: options.method || "GET",
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+    signal: AbortSignal.timeout(30_000),
+  });
+  const text = await response.text();
+  let json = null;
+  if (text) {
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
+  }
+  return { status: response.status, json, text };
+}
+
+function qslshackMessage(result, key, fallback) {
+  const raw = result.json?.message || result.json?.error || result.json?.reason || "";
+  const message = typeof raw === "string" ? raw : "";
+  if (result.status === 401) return "QSL Shack did not accept that key. Make a new key under Logbook Settings, then Logging Software.";
+  if (result.status === 403) return clip(message || "That key cannot send to this logbook.", [key]);
+  return clip(message || fallback, [key]);
+}
+
+function qslshackStations(json) {
+  if (Array.isArray(json)) return json;
+  if (Array.isArray(json?.stations)) return json.stations;
+  if (Array.isArray(json?.data)) return json.data;
+  return [];
+}
+
+async function qslshackTest(body) {
+  const account = qslshackAccount(body);
+  const blocked = qslshackReady(account);
+  if (blocked) return blocked;
+  let result;
+  try {
+    result = await qslshackFetch(`/station_info/${encodeURIComponent(account.key)}`);
+  } catch {
+    return fail("Could not reach QSL Shack.");
+  }
+  if (result.status === 401 || result.status === 403) return fail(qslshackMessage(result, account.key, "QSL Shack did not accept that key."));
+  if (result.status === 404) {
+    let auth;
+    try {
+      auth = await qslshackFetch(`/check_auth/${encodeURIComponent(account.key)}`);
+    } catch {
+      return fail("Could not reach QSL Shack.");
+    }
+    const rights = String(auth.json?.rights ?? "").toLowerCase();
+    const status = String(auth.json?.status ?? "").toLowerCase();
+    if (auth.status === 401 || status === "failed") return fail("QSL Shack did not accept that key. Make a new key under Logbook Settings, then Logging Software.");
+    if (auth.status < 200 || auth.status >= 300 || (status && status !== "valid")) return fail(qslshackMessage(auth, account.key, "QSL Shack did not accept that key."));
+    if (rights === "r") return fail("That QSL Shack key can only read. Make a key that can send contacts.");
+    return { ok: true, message: "QSL Shack accepted the key. The Station ID is sent with each contact." };
+  }
+  if (result.status < 200 || result.status >= 300) return fail(qslshackMessage(result, account.key, "QSL Shack did not accept that key."));
+  const stations = qslshackStations(result.json);
+  if (stations.length === 0) return fail("QSL Shack accepted the key, but it did not list a station. Use the Station ID shown beside the logbook.");
+  const match = stations.find((row) => String(row?.station_id ?? row?.stationId ?? "") === account.stationId);
+  if (!match) {
+    const ids = stations.map((row) => String(row?.station_id ?? row?.stationId ?? "")).filter(Boolean);
+    return fail(ids.length ? `That Station ID is not on this key. QSL Shack listed ${ids.join(", ")}.` : "That Station ID is not on this key.");
+  }
+  const name = str(match.station_profile_name || match.station_callsign);
+  return { ok: true, message: name ? `QSL Shack accepted the key for ${name}.` : "QSL Shack accepted the key and Station ID." };
+}
+
+function qslshackKept(result) {
+  const text = String(result.text || "").toLowerCase();
+  const status = String(result.json?.status ?? "").toLowerCase();
+  const messages = Array.isArray(result.json?.messages) ? result.json.messages.map(String).join(" ").toLowerCase() : String(result.json?.messages ?? "").toLowerCase();
+  const combined = `${text} ${status} ${messages}`;
+  const already = /already|duplicate/.test(combined);
+  if (result.status === 401 || result.status === 403) return false;
+  if (result.status !== 200 && result.status !== 201) return already;
+  if (already) return true;
+  if (status === "created" || status === "success" || /\bcreated\b/.test(text)) {
+    const imported = result.json?.imported_count;
+    if (typeof imported === "number" && imported < 1 && !already) return false;
+    return true;
+  }
+  return false;
+}
+
+async function qslshackUpload(body) {
+  const account = qslshackAccount(body);
+  const blocked = qslshackReady(account);
+  if (blocked) return blocked;
+  const records = Array.isArray(body.records) ? body.records : [];
+  if (records.length === 0) return fail("No QSOs to send.");
+  const sentIds = [];
+  const problems = [];
+  for (const item of records.slice(0, 20)) {
+    const id = str(item?.id);
+    const adif = typeof item?.adif === "string" ? item.adif : "";
+    if (!id || !adif.trim()) continue;
+    let result;
+    try {
+      result = await qslshackFetch("/qso", {
+        method: "POST",
+        body: {
+          key: account.key,
+          station_profile_id: account.stationId,
+          type: "adif",
+          string: adif,
+        },
+      });
+    } catch {
+      return sentIds.length ? { ok: true, message: `QSL Shack accepted ${sentIds.length} QSOs. The rest could not be sent.`, sentIds } : fail("Could not reach QSL Shack.");
+    }
+    if (result.status === 401 || result.status === 403) {
+      return sentIds.length
+        ? { ok: true, message: `QSL Shack accepted ${sentIds.length} QSOs. ${qslshackMessage(result, account.key, "The rest were refused.")}`, sentIds }
+        : fail(qslshackMessage(result, account.key, "QSL Shack did not accept that key."));
+    }
+    if (qslshackKept(result)) {
+      sentIds.push(id);
+      continue;
+    }
+    const reason = qslshackMessage(result, account.key, "QSL Shack did not keep that contact.");
+    if (problems.length < 3 && reason) problems.push(reason);
+  }
+  if (sentIds.length === 0) return fail(problems[0] || "QSL Shack did not accept those QSOs.");
+  const skipped = records.length - sentIds.length;
+  return {
+    ok: true,
+    message: `QSL Shack accepted ${sentIds.length} QSOs${skipped ? `, ${skipped} were not accepted` : ""}${problems.length ? `. ${problems.join(" ")}` : ""}.`,
+    sentIds,
+  };
+}
+
 async function handleService(pathname, body) {
   const input = body && typeof body === "object" ? body : {};
   if (pathname === "/api/services/lotw/locations") return lotwLocations(input);
@@ -759,6 +908,8 @@ async function handleService(pathname, body) {
   if (pathname === "/api/services/eqsl/inbox") return eqslInbox(input);
   if (pathname === "/api/services/clublog/test") return clublogTest(input);
   if (pathname === "/api/services/clublog/upload") return clublogUpload(input);
+  if (pathname === "/api/services/qslshack/test") return qslshackTest(input);
+  if (pathname === "/api/services/qslshack/upload") return qslshackUpload(input);
   if (pathname === "/api/services/qrz/lookup") return qrzLookup(input);
   if (pathname === "/api/services/qrz/test") return qrzTest(input);
   if (pathname === "/api/services/qrz/upload") return qrzUpload(input);

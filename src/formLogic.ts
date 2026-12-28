@@ -269,6 +269,7 @@ export function qsoFromForm(form: FormState, existing?: Qso, now = new Date()): 
     eqslSent: form.eqslSent ? "Y" : "N",
     eqslRcvd: form.eqslRcvd ? "Y" : "N",
     clublogSent: existing?.clublogSent === "Y" ? "Y" : "N",
+    qslshackSent: existing?.qslshackSent === "Y" ? "Y" : "N",
     qrzSent: existing?.qrzSent === "Y" ? "Y" : "N",
     txPower: form.txPower.trim(),
     myRig: form.myRig.trim(),

@@ -24,7 +24,7 @@ export type RemoteQso = {
   antenna: string;
 };
 
-function blankQso(partial: Omit<Qso, "qslSent" | "qslRcvd" | "lotwSent" | "lotwRcvd" | "eqslSent" | "eqslRcvd" | "clublogSent" | "qrzSent">): Qso {
+function blankQso(partial: Omit<Qso, "qslSent" | "qslRcvd" | "lotwSent" | "lotwRcvd" | "eqslSent" | "eqslRcvd" | "clublogSent" | "qslshackSent" | "qrzSent">): Qso {
   const none: QslFlag = "N";
   return {
     ...partial,
@@ -35,6 +35,7 @@ function blankQso(partial: Omit<Qso, "qslSent" | "qslRcvd" | "lotwSent" | "lotwR
     eqslSent: none,
     eqslRcvd: none,
     clublogSent: none,
+    qslshackSent: none,
     qrzSent: none,
   };
 }
@@ -120,6 +121,7 @@ export function placeRemoteQso(current: Qso[], incoming: Qso, replace: boolean):
     eqslSent: kept(existing.eqslSent, incoming.eqslSent),
     eqslRcvd: kept(existing.eqslRcvd, incoming.eqslRcvd),
     clublogSent: kept(existing.clublogSent, incoming.clublogSent),
+    qslshackSent: kept(existing.qslshackSent, incoming.qslshackSent),
     qrzSent: kept(existing.qrzSent, incoming.qrzSent),
   };
   keepFilled(saved, existing);

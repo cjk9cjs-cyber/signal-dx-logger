@@ -79,7 +79,7 @@ export function exportAdif(qsos: Qso[], options: AdifOptions = {}): string {
     "ADIF export from Signal DX Logbook",
     "<ADIF_VER:5>3.1.4",
     "<PROGRAMID:8>SIGNALDX",
-    "<PROGRAMVERSION:5>1.2.9",
+    "<PROGRAMVERSION:6>1.2.10",
   ];
   for (const [name, value] of Object.entries(options.header ?? {})) {
     const line = field(name, value);
@@ -101,7 +101,7 @@ export function exportAdix(qsos: Qso[], options: AdifOptions = {}): string {
   const header = [
     ["ADIF_VER", "3.1.4"],
     ["PROGRAMID", "SIGNALDX"],
-    ["PROGRAMVERSION", "1.2.9"],
+    ["PROGRAMVERSION", "1.2.10"],
     ...Object.entries(options.header ?? {}).filter((entry): entry is [string, string] => Boolean(textOf(entry[1]))),
   ]
     .map(([name, value]) => `<${name}>${xmlText(textOf(value))}</${name}>`)
@@ -215,6 +215,7 @@ function qsoFromFields(values: Record<string, string>, now: number): Qso | null 
       eqslSent: yn(values.EQSL_QSL_SENT),
       eqslRcvd: yn(values.EQSL_QSL_RCVD),
       clublogSent: "N",
+      qslshackSent: "N",
       qrzSent: "N",
       txPower: values.TX_PWR ?? "",
       myRig: values.MY_RIG ?? "",

@@ -101,6 +101,11 @@ const migrated = settingsFromUnknown({ clublog: { email: "a@b.c", password: "sec
 assert.equal(migrated.clublog.token, "cl_abc");
 assert.equal(migrated.clublog.callsign, "k9cjs");
 assert.equal(Object.hasOwn(migrated.clublog, "email"), false);
+assert.equal(migrated.qslshack.apiKey, "");
+assert.equal(migrated.qslshack.stationId, "");
+const shack = settingsFromUnknown({ qslshack: { apiKey: "shack-key", stationId: "12" } });
+assert.equal(shack.qslshack.apiKey, "shack-key");
+assert.equal(shack.qslshack.stationId, "12");
 
 const settings = { ...DEFAULT_SETTINGS, myCall: "K0XYZ", myGrid: "EN35" };
 let form = reduceForm(emptyForm(settings), { call: "w1aw" });
@@ -160,9 +165,10 @@ assert.equal(fromAdx.length, 1);
 assert.equal(fromAdx[0]?.call, "JA1ABC");
 assert.equal(fromAdx[0]?.name, "A & B");
 
-const saved = { ...qso, clublogSent: "Y" as const, qrzSent: "Y" as const };
+const saved = { ...qso, clublogSent: "Y" as const, qslshackSent: "Y" as const, qrzSent: "Y" as const };
 const edited = qsoFromForm(formFromQso(saved), saved, new Date("2026-11-28T22:04:00Z"));
 assert.equal(edited.clublogSent, "Y");
+assert.equal(edited.qslshackSent, "Y");
 assert.equal(edited.qrzSent, "Y");
 
 function sample(partial: Partial<Qso>): Qso {
@@ -196,6 +202,7 @@ function sample(partial: Partial<Qso>): Qso {
     eqslSent: "N",
     eqslRcvd: "N",
     clublogSent: "N",
+    qslshackSent: "N",
     qrzSent: "N",
     txPower: "",
     myRig: "",

@@ -515,7 +515,7 @@ function dupeKey(qso) {
 }
 
 function confirmationRank(qso) {
-  const flags = ["qslRcvd", "lotwRcvd", "eqslRcvd", "qslSent", "lotwSent", "eqslSent", "clublogSent", "qrzSent"];
+  const flags = ["qslRcvd", "lotwRcvd", "eqslRcvd", "qslSent", "lotwSent", "eqslSent", "clublogSent", "qslshackSent", "qrzSent"];
   return flags.reduce((count, flag) => count + (qso[flag] === "Y" ? 1 : 0), 0);
 }
 

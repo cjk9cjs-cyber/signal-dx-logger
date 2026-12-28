@@ -1,10 +1,10 @@
 # How to use Signal DX Logbook
 
-Signal DX Logbook is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.9.
+Signal DX Logbook is a Windows logbook. Contacts stay on this computer. This guide is the operator manual for version 1.2.10.
 
 ## Install
 
-Run `SignalDX-Logbook-Setup-1.2.9.exe`.
+Run `SignalDX-Logbook-Setup-1.2.10.exe`.
 
 - **Install for me** puts the logbook in your Windows account.
 - **Install for anyone who uses this computer** puts it where every account on this PC can open it. Windows asks for administrator approval for that choice.
@@ -67,11 +67,11 @@ Highlight one contact or a group, then use the **QRZ** button, **Logbook → QRZ
 
 The logbook API key on that same tab is only for sending the log to QRZ. It is not used for lookup.
 
-## LoTW, eQSL, Club Log, and QRZ Logbook
+## LoTW, eQSL, Club Log, QSL Shack, and QRZ Logbook
 
 Each service has its own tab under **Logbook**. Logins stay on this computer.
 
-A new contact can be sent to eQSL, Club Log, and QRZ after it is logged. Export can also write a Cabrillo 3.0 contest file. Sent and received exchange are on the QSO entry, and the contest name and category are chosen when the file is written. Club Log uses an API token from Club Log Settings, then API. The Club Log website password is not used. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads. A contact is marked sent only after LoTW lists it. After Upload unsent or Send to LoTW, the logbook stays on a waiting message until LoTW lists the contact. That check can take a couple of minutes. If an automatic LoTW upload does not go out, the logbook shows the reason and offers Send now. To send a contact again, including one already marked sent, select it and choose **Logbook → Send selected to LoTW**, or right-click it and choose **Send to LoTW**.
+A new contact can be sent to eQSL, Club Log, QSL Shack, and QRZ after it is logged. QSL Shack is its own send option. It uses a key and Station ID from Logbook Settings, then Logging Software. To send contacts already in the log, select them and choose **Logbook → Send selected to QSL Shack**, or right-click and choose **Send to QSL Shack**. If QSL Shack also forwards those contacts to QRZ, leave QRZ upload off in this logbook. Export can also write a Cabrillo 3.0 contest file. Sent and received exchange are on the QSO entry, and the contest name and category are chosen when the file is written. Club Log uses an API token from Club Log Settings, then API. The Club Log website password is not used. LoTW can be automatic, or manual. Manual LoTW reminds you to upload when you close the logbook, because LoTW is sensitive to too many uploads. A contact is marked sent only after LoTW lists it. After Upload unsent or Send to LoTW, the logbook stays on a waiting message until LoTW lists the contact. That check can take a couple of minutes. If an automatic LoTW upload does not go out, the logbook shows the reason and offers Send now. To send a contact again, including one already marked sent, select it and choose **Logbook → Send selected to LoTW**, or right-click it and choose **Send to LoTW**.
 
 LoTW upload uses Trusted QSL on this PC. On the LoTW tab, **Find TQSL** locates `tqsl.exe`, and the station location and callsign certificate are read from the Trusted QSL folder on this computer. The private key folder is not read.
 

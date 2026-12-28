@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lotw: { username: "", password: "", ownCall: "", tqslLocation: "", tqslCall: "", tqslPath: "", tqslPassword: "", lastQsl: "", lastQsoRx: "", uploadMode: "manual" },
   eqsl: { username: "", password: "", qthNickname: "" },
   clublog: { token: "", callsign: "" },
+  qslshack: { apiKey: "", stationId: "" },
   qrz: { username: "", password: "", apiKey: "", stationCall: "" },
   cabrillo: { ...DEFAULT_CABRILLO },
 };
@@ -54,6 +55,7 @@ export function settingsFromUnknown(value: unknown): Settings {
     },
     eqsl: serviceFields(DEFAULT_SETTINGS.eqsl, parsed.eqsl),
     clublog: serviceFields(DEFAULT_SETTINGS.clublog, parsed.clublog),
+    qslshack: serviceFields(DEFAULT_SETTINGS.qslshack, parsed.qslshack),
     qrz: serviceFields(DEFAULT_SETTINGS.qrz, parsed.qrz),
     cabrillo: serviceFields(DEFAULT_SETTINGS.cabrillo, parsed.cabrillo),
   };

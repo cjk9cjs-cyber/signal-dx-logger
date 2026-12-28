@@ -6,7 +6,7 @@ import { postService } from "../services/client.ts";
 import type { ServiceAction } from "../services/run.ts";
 import type { Settings } from "../types.ts";
 
-export type SettingsTab = "station" | "lotw" | "eqsl" | "clublog" | "qrz" | "connect";
+export type SettingsTab = "station" | "lotw" | "eqsl" | "clublog" | "qslshack" | "qrz" | "connect";
 
 type Tab = SettingsTab;
 
@@ -34,6 +34,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "lotw", label: "LoTW" },
   { id: "eqsl", label: "eQSL" },
   { id: "clublog", label: "Club Log" },
+  { id: "qslshack", label: "QSL Shack" },
   { id: "qrz", label: "QRZ" },
   { id: "connect", label: "Connect" },
 ];
@@ -52,7 +53,7 @@ export function SettingsDialog({
 }: {
   settings: Settings;
   qsoCount: number;
-  unsent: { lotw: number; eqsl: number; clublog: number; qrz: number };
+  unsent: { lotw: number; eqsl: number; clublog: number; qslshack: number; qrz: number };
   onChange: (settings: Settings) => void;
   onClose: () => void;
   onClear: () => void;
@@ -227,7 +228,7 @@ export function SettingsDialog({
         {tab === "lotw" ? (
           <>
           <ServicePanel
-            copy="Uploads use Trusted QSL on this computer. Downloads use your LoTW website login."
+            copy="Uploads use Trusted QSL on this computer. Downloads use your LoTW website login. A send waits until LoTW lists the contact, so the log is marked sent only after the upload is complete."
             unsent={unsent.lotw}
             busy={busy}
             progress={progress}
@@ -336,6 +337,34 @@ export function SettingsDialog({
               <>
                 <button type="button" className="ghost" disabled={Boolean(busy)} onClick={() => void run({ service: "clublog", action: "test" })}>Test account</button>
                 <button type="button" className="ghost" disabled={Boolean(busy)} onClick={() => void run({ service: "clublog", action: "upload" })}>Upload unsent</button>
+              </>
+            }
+          />
+        ) : null}
+
+        {tab === "qslshack" ? (
+          <ServicePanel
+            copy="QSL Shack is its own send option. A logged contact can be sent to one QSL Shack logbook, and selected contacts can be sent from the log. In QSL Shack open Logbook Settings, then Logging Software, and make a key. Paste the key and the Station ID shown beside that logbook. The key is shown only once."
+            note="If QSL Shack also sends these contacts to QRZ, leave QRZ upload off here. QRZ refuses the second copy."
+            unsent={unsent.qslshack}
+            busy={busy}
+            result={result}
+            fields={
+              <>
+                <label className="wide">
+                  API key
+                  <input type="password" value={settings.qslshack.apiKey} autoComplete="off" spellCheck={false} onChange={(event) => patch({ qslshack: { ...settings.qslshack, apiKey: event.target.value.trim() } })} />
+                </label>
+                <label>
+                  Station ID
+                  <input value={settings.qslshack.stationId} inputMode="numeric" onChange={(event) => patch({ qslshack: { ...settings.qslshack, stationId: event.target.value.replace(/\D/g, "") } })} />
+                </label>
+              </>
+            }
+            actions={
+              <>
+                <button type="button" className="ghost" disabled={Boolean(busy)} onClick={() => void run({ service: "qslshack", action: "test" })}>Test account</button>
+                <button type="button" className="ghost" disabled={Boolean(busy)} onClick={() => void run({ service: "qslshack", action: "upload" })}>Upload unsent</button>
               </>
             }
           />
@@ -486,7 +515,7 @@ function LotwActions({
     },
     {
       title: "Upload unsent",
-      detail: "Sign QSOs that are not marked LoTW sent and upload them with TQSL.",
+      detail: "Sign QSOs that are not marked LoTW sent and upload them with TQSL. The send waits until LoTW lists the contact.",
       run: () => onRun("upload"),
     },
     {

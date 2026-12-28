@@ -292,6 +292,7 @@ function qslMarks(qso: Qso): string {
   if (qso.eqslRcvd === "Y") marks.push("eQSL");
   else if (qso.eqslSent === "Y") marks.push("eQSL sent");
   if (qso.clublogSent === "Y") marks.push("Club Log");
+  if (qso.qslshackSent === "Y") marks.push("QSL Shack");
   if (qso.qrzSent === "Y") marks.push("QRZ");
   return marks.join(" · ");
 }

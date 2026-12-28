@@ -19,6 +19,7 @@ type LogTableProps = {
   onEdit: (qso: Qso) => void;
   onLookup: () => void;
   onLotw: () => void;
+  onQslShack: () => void;
   onDelete: () => void;
   onClear: () => void;
   onAdd: () => void;
@@ -43,6 +44,7 @@ export function LogTable({
   onEdit,
   onLookup,
   onLotw,
+  onQslShack,
   onDelete,
   onClear,
   onAdd,
@@ -415,6 +417,15 @@ export function LogTable({
             }}
           >
             {lotwMenuLabel(menu, qsos, selectedIds)}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMenu(null);
+              onQslShack();
+            }}
+          >
+            {menu.count > 1 ? `Send ${menu.count} QSOs to QSL Shack` : "Send to QSL Shack"}
           </button>
           <button
             type="button"
